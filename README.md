@@ -5,7 +5,7 @@
 <h1 align="center">ASMNIST：以 x86 組合語言實作之可自訂架構卷積神經網路訓練、實驗與分析系統應用於 MNIST 手寫數字辨識</h1>
 
 <p align="center">
-  <b>A configurable CNN training, experiment and analysis lab for MNIST, written in hand-coded 32-bit x86 MASM.</b>
+  <b>A Configurable CNN Training, Experimentation and Analysis System in x86 Assembly for MNIST Handwritten Digit Recognition</b>
 </p>
 
 <p align="center">
