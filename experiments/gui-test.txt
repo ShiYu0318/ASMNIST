@@ -1,0 +1,95 @@
+Microsoft (R) Macro Assembler Version 14.44.35230.0
+Copyright (C) Microsoft Corporation.  All rights reserved.
+
+ Assembling: main.asm
+ASMNIST.exe: PE32 executable (console) Intel 80386, for MS Windows
+Microsoft (R) Macro Assembler Version 14.44.35230.0
+Copyright (C) Microsoft Corporation.  All rights reserved.
+
+ Assembling: main.asm
+Dataset, keyboard and 22 settings passed.
+Stack 6: train 1.2989s FP32 9707 INT8 9706 slots 44900 bytes 45572
+Layer error 0 update error 0
+Six-layer scalar/SSE us: 48.764 / 19.523 ; batch ms: 2.476 / 1.665
+Custom six-layer Lab timings, gradients, confusion, mask and INT8 passed.
+Stack editing, 16-layer update, 6-layer training/reload, fusion and INT8 OK
+Studio replay, custom train, pause, resume and reload OK
+Holdout scoring, plateau and checkpoint restore passed.
+Paused Adam preview and actual step match exactly.
+SGD, bias, PReLU and dense gradient inspection passed.
+models/custom.bin | 2 layers | 8164 slots
+Test: 9145 / 10000
+models/custom.bin | 2 layers | 8164 slots
+Epoch 1: 60000 images, CE 0.458793, accuracy 86.97%
+Test: 9145 / 10000
+models/custom.bin | 2 layers | 8164 slots
+Test: 9145 / 10000
+models/custom.bin | 2 layers | 8164 slots
+Scalar/SSE: first 15.059 / 9.097 us, inference 20.159 / 12.298 us, batch (50) 1.817 / 1.413 ms
+Layer error 0 | Update error 0
+FP32 9145 / 10000 | INT8 9145 / 10000 | 24 changed
+  958    0    1    4    0    5    9    1    2    0
+    0 1100    3    4    1    4    4    1   18    0
+    9    6  908   15   18    3   15   12   39    7
+    4    1   17  914    0   33    2    7   24    8
+    2    3    5    0  910    1   11    2   10   38
+   11    3    5   37   10  766   16    6   31    7
+   17    3    7    2   13   17  894    1    4    0
+    4   14   34    6   10    0    0  922    3   35
+    8    6    9   29   10   21    9   10  864    8
+   13    7    5   13   35    8    0   13    6  909
+
+make test verify analyze
+models/study.bin | 4 layers | 108876 slots
+Test: 9934 / 10000
+Activation 0
+layer 0 grad -0.244547 finite -0.244594
+layer 1 grad -0.189668 finite -0.189850
+layer 2 grad -0.318464 finite -0.318485
+layer 3 grad -0.912742 finite -0.912576
+Activation 1
+layer 0 grad -0.239381 finite -0.239412
+layer 1 grad -0.189493 finite -0.189066
+layer 2 grad -0.317410 finite -0.317609
+layer 3 grad -0.916637 finite -0.916674
+Activation 2
+layer 0 grad -0.205805 finite -0.206338
+layer 1 grad -0.217481 finite -0.217305
+layer 2 grad -0.308720 finite -0.308869
+layer 3 grad -0.954252 finite -0.954407
+Activation 3
+layer 0 grad -0.565484 finite -0.566195
+layer 1 grad -0.594697 finite -0.595064
+layer 2 grad -0.322007 finite -0.322103
+layer 3 grad -1.383198 finite -1.382968
+Packed 3 max errors 5.96046448e-08 5.96046448e-08
+Activation 4
+layer 0 grad -0.101624 finite -0.101478
+layer 1 grad -0.172363 finite -0.172562
+layer 2 grad -0.110133 finite -0.110163
+layer 3 grad -0.471855 finite -0.472012
+Packed 4 max errors 2.38418579e-07 3.57627869e-07
+Activation 5
+layer 0 grad -0.085094 finite -0.085166
+layer 1 grad -0.149115 finite -0.149124
+layer 2 grad -0.073021 finite -0.073047
+layer 3 grad -0.340828 finite -0.340999
+Packed 5 max errors 4.76837158e-07 4.76837158e-07
+Mode 0 9934/10000
+Mode 1 9940/10000
+Mode 2 9939/10000
+Study INT8 dispatch and SSE2 reference: identical classes on 10000 images
+models/study.bin | 4 layers | 108876 slots
+Scalar/SSE: first 49.758 / 20.136 us, inference 306.980 / 77.186 us, batch (64) 11.048 / 6.637 ms
+Layer error 0 | Update error 0
+FP32 9934 / 10000 | INT8 9938 / 10000 | 4 changed
+  976    0    1    0    0    0    2    1    0    0
+    2 1124    3    0    1    0    2    0    2    1
+    1    0 1029    0    1    0    0    1    0    0
+    0    0    1 1007    0    1    0    0    1    0
+    0    0    0    0  978    0    0    0    2    2
+    1    0    0    8    0  879    1    0    2    1
+    0    0    0    0    1    1  954    0    2    0
+    0    0    3    2    1    0    0 1018    1    3
+    0    0    2    0    0    0    0    0  972    0
+    0    0    0    0    3    0    0    0    9  997

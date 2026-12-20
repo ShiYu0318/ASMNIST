@@ -1,0 +1,27 @@
+\usepackage{fontspec,xeCJK,booktabs,graphicx,tikz,amsmath}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\IfFontExistsTF{PingFang TC}{\setCJKmainfont[AutoFakeBold=2]{PingFang TC}\setCJKsansfont[AutoFakeBold=2]{PingFang TC}\setCJKmonofont{PingFang TC}}{\setCJKmainfont[AutoFakeBold=2]{Noto Sans CJK TC}\setCJKsansfont[AutoFakeBold=2]{Noto Sans CJK TC}\setCJKmonofont{Noto Sans CJK TC}}
+\setsansfont{texgyreheros-regular.otf}[BoldFont=texgyreheros-bold.otf]
+\setmonofont{lmmono10-regular.otf}
+\definecolor{navy}{HTML}{102F53}\definecolor{sky}{HTML}{1665BC}
+\definecolor{ice}{HTML}{EAF3FC}\definecolor{plum}{HTML}{7251A6}\definecolor{slate}{HTML}{47627D}
+\definecolor{rose}{HTML}{EA7D94}\definecolor{lilac}{HTML}{AF93C4}\definecolor{azure}{HTML}{75A9F5}
+\newcommand{\brand}{{\sffamily\bfseries\textcolor{rose}{AS}\textcolor{lilac}{M}\textcolor{azure}{NIST}}}
+\newcommand{\network}{\begin{tikzpicture}[font=\sffamily\small,>=Stealth]
+\foreach \x/\dimn/\layers/\name/\out/\c in {0/1.45/0/Input/28×28×1/navy,3/1.20/5/Conv 1/13×13×16/sky,6/.8/9/Conv 2/5×5×32/sky,9/.37/4/Dense/128 units/plum,12/.22/0/Softmax/10 classes/navy}{
+\foreach \j in {0,...,\layers}{
+\pgfmathsetmacro{\xx}{\x-.5*\dimn+.085*(\j-.5*\layers)}
+\filldraw[draw=\c,fill=\c!14] (\xx,-.7*\dimn) -- ++(\dimn,.4*\dimn) -- ++(0,\dimn) -- ++(-\dimn,-.4*\dimn)--cycle;}
+\node[text=\c,font=\sffamily\bfseries] at (\x,1.48) {\name};
+\node at (\x,-1.43) {\out};}
+\foreach \x in {0,3,6,9}{\draw[->,thick,sky](\x+.97,0)--(\x+2.03,0);}
+\node[text=slate] at (3,-2){$3\times3$ + max pool};
+\node[text=slate] at (6,-2){$3\times3$ + max pool};
+\node[text=slate] at (9,-2){800 inputs};
+\end{tikzpicture}}
+\newcommand{\trainflow}{\begin{tikzpicture}[font=\sffamily\small,>=Stealth]
+\foreach \x/\name in {0/Shuffle,2.65/Augment,5.3/Forward,7.95/Loss,10.6/Backward,13.25/Update}{
+\node[minimum width=2.14cm,minimum height=.8cm,fill=ice,text=navy] at (\x,0){\name};}
+\foreach \x in {0,2.65,5.3,7.95,10.6}{\draw[->,sky,thick](\x+1.07,0)--(\x+1.56,0);}
+\draw[->,sky,thick](13.25,-.4)--(13.25,-.93)--node[below]{Next mini-batch}(2.65,-.93)--(2.65,-.4);
+\end{tikzpicture}}

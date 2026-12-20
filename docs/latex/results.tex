@@ -1,0 +1,193 @@
+\partpage{實驗設計與結果}{4.1\quad 實驗設計與結果的適用範圍}
+\sub{平台與基準}
+本專案在 Apple M5 上以 Wine 執行 Windows PE32 x86 程式。組譯使用 Microsoft Macro Assembler 14.44，C 端以 Zig 的 x86 Windows 目標編譯連結。CPU 路徑在這個環境啟用 SSE2 和 SSSE3。AVX 程式碼存在，但本報告不主張有實機 AVX 效能資料。
+\begin{center}\small\begin{tabular}{@{}p{31mm}p{64mm}p{54mm}@{}}\toprule
+實驗 & 固定項目與目的 & 資料位置\\\midrule
+固定版歷史結果 & seed 42，60,000 張，12 輪。作為專案起點 & experiments/classic/\\
+26 組先導 & 6,000 訓練、2,000 驗證、兩輪，選模型 & models/study.csv\\
+三種子消融 & 同一 Pro、每次改一項、30 次訓練 & experiments/ablation/pro.csv\\
+完整重訓 & seed 318，分離與融合各一次八輪 & models/reference.csv 與 study.csv\\
+歷史移植 & 同一短訓練方法各三次，取中位數 & experiments/paired.csv\\
+四路推論 & 同權重、每路三次、順序輪換 & models/paths.csv\\
+GUI 實測 & 可操作程式的量測與測試集統計 & experiments/confusion.csv 與圖錄\\\bottomrule
+\end{tabular}\end{center}
+\sub{從最早固定版到研究模型}
+固定架構的舊紀錄為 9,653/10,000，標準 Pro 為 9,934/10,000。命中率從 96.53\% 到 99.34\%，相差 2.81 個百分點，錯誤數由 347 降至 66。若開啟校正，與舊紀錄相差 2.87 個百分點。兩代的網路、優化器、種子和輪數都有差異，不能把 281 張的淨增益歸因給單一技術。
+\sub{計時與比例}
+速度比定義為基準耗時除以新耗時。耗時降幅為 $1-t_{\rm new}/t_{\rm base}$。全程秒數轉單張微秒須乘 $10^6$ 再除以影像數。訓練計時包含批次計算，排除寫檔與評估。右下角的 GUI 即時讀值會受到視窗負載與快取影響，正式比較優先採用暖機後的配對測量。
+\partpage{實驗設計與結果}{4.2\quad 先導實驗與模型選擇}
+以 Adam 列作為單項變動的參照。其架構為 Tiny 4 通道平均池化、ReLU、無隱藏 Dense、Adam 0.002、餘弦、Batch 64、兩個工作者。SGD 與 Momentum 同時改動初始學習率，Base、Pro 是整組預設。下表採第二輪驗證數字，耗時為兩輪累計。
+\begin{center}
+\small\renewcommand{\arraystretch}{1.08}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rlrrrrrr@{}}\toprule
+ID & 設定 & 訓練 CE & 訓練 \% & 命中 & 驗證 \% & 秒 & 槽數\\\midrule
+\tablefile pilot.tex 
+\bottomrule\end{tabular*}\end{center}
+\sub{排序準則}
+Pro 以 1,943 張命中勝出。Base 為 1,888 張。若限制訓練在 0.15 秒以內，在此次資料中 Momentum 達 93.15\%。Rich 兩輪僅 91.45\%，較 Adam 低 1.10 個百分點；強增強可能需要較長的訓練，這兩輪不足以推論最終表現。
+\src{來源　models/study.csv。訓練檔前 6,000 張和末 2,000 張互不重疊。}
+\partpage{實驗設計與結果}{4.3\quad 時間與驗證命中率的取捨}
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=.99\linewidth,height=91mm,xmode=log,xmin=.10,xmax=1.68,ymin=90.8,ymax=98.3,xtick={.12,.2,.4,.8,1.4},xticklabels={0.12,0.20,0.40,0.80,1.40},xlabel={Training time (seconds, log scale)},ylabel={Validation accuracy (\%)}]
+\addplot[only marks,mark=*,mark size=1.95pt,sky] coordinates {
+(0.1403,91.70)
+(0.1378,93.15)
+(0.1446,92.55)
+(0.2436,92.00)
+(0.2399,91.60)
+(0.6661,91.45)
+(0.1920,92.55)
+(0.1907,92.25)
+(0.2548,92.55)
+(0.2614,92.55)
+(0.6288,94.40)
+(1.2667,97.15)
+(0.2154,92.55)
+(0.1814,92.85)
+(0.1881,92.45)
+(0.1601,93.00)
+(0.1545,91.90)
+(0.1403,92.65)
+(0.1400,92.50)
+(0.1384,92.85)
+(0.1413,92.60)
+(0.1387,92.75)
+(0.1367,92.60)
+(0.1373,92.85)
+(0.1409,92.55)
+(0.1207,92.55)
+};
+\addplot[plum,thick,mark=square*] coordinates {(.1207,92.55)(.1373,92.85)(.1378,93.15)(.6288,94.4)(1.2667,97.15)};
+\foreach \x/\y/\txt in {.1207/92.55/Adam4T,.1378/93.15/Momentum,.6288/94.4/Base,1.2667/97.15/Pro,.6661/91.45/Rich}{
+\edef\temp{\noexpand\node[anchor=south,font=\noexpand\footnotesize] at (axis cs:\x,\y){\txt};}\temp}
+\end{axis}\end{tikzpicture}
+\end{center}
+\src{圖 10　每點代表一組第二輪結果。橫軸採對數尺度。紫線連接在本次樣本中未同時被更快且至少同樣準確的方案超越的設定。}
+\sub{選模準則對結果的影響}
+目標若是最大化命中數，Pro 是自然選擇。若要求驗證至少 94\%，Base 的兩輪時間只有 0.6288 秒，約為 Pro 的一半。若只能負擔 0.13 秒，Adam4T 在此份計時達 92.55\%。這些是同一批次實驗的可行選項，臨界點相差數毫秒時可能隨系統負載換序。
+\sub{單因子實驗設計}
+先導中的多數變動施加在小型網路，且 Pro 和 Base 同時更動層數與訓練方法。據此無法回答「移除 Pro 的增強會發生什麼」。下一頁改以固定 Pro 為基準，逐項替換，並在三個相同初始化種子下配對比較。
+\partpage{實驗設計與結果}{4.4\quad 三個隨機種子的單因子消融實驗}
+以 Pro 預設為基準，訓練前 6,000 張、驗證末 2,000 張，各跑兩輪。種子 318、319、320 各測十個條件，每個種子輪換執行順序。表中三欄為驗證百分比，SD 是樣本標準差，差值為各條件平均減 Pro 平均的百分點，時間為三次累計訓練秒數中位數。
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrr@{}}\toprule
+設定&318&319&320&平均&SD&差值&秒\\\midrule
+\tablefile ablate.tex 
+\bottomrule\end{tabular*}
+\end{center}
+\begin{center}\begin{tikzpicture}
+\begin{axis}[width=.94\linewidth,height=66mm,xbar,bar width=7pt,xmin=-.66,xmax=.36,ytick={1,2,3,4,5,6,7,8,9},yticklabels={MeanPool2,NoAffine,MeanPool1,NoL2,NoDropout,Separate,NoClip,OneWorker,FixedLR},xlabel={Change from Pro (percentage points)},axis y line*=left,axis x line*=bottom,yticklabel style={font=\small}]
+\addplot[fill=sky,draw=sky] coordinates {(-.5833,1)(-.3333,2)(-.0833,3)(-.05,4)(-.0333,5)(0,6)(0,7)(.0667,8)(.2667,9)};
+\draw[navy] (axis cs:0,.5)--(axis cs:0,9.5);
+\end{axis}\end{tikzpicture}\end{center}
+\src{圖 11　相對於 Pro 的短程驗證差。改第二層池化的降幅最大。零長度代表平均差為零。}
+把第一或第二層的 Max 改為 Mean，分別得到 MeanPool1、MeanPool2。FixedLR 固定 0.001。OneWorker 把四工作者改為一個。Separate 關閉融合。其他 No 開頭的列各關閉一個對應設定。測試程式為 tests/ablation.inc，原始檔含 60 筆逐輪資料。
+\partpage{實驗設計與結果}{4.5\quad 消融實驗的效應與變異}
+\sub{跨種子的效應方向}
+\begin{center}\begin{tikzpicture}
+\begin{axis}[width=.96\linewidth,height=75mm,xtick={318,319,320},xmin=317.8,xmax=320.2,xticklabel style={/pgf/number format/1000 sep={}},ylabel={Validation accuracy (\%)},xlabel={Initialization and shuffle seed},legend columns=2,legend style={at={(.5,1.02)},anchor=south,draw=none}]
+\addplot[sky,very thick,mark=*] coordinates{(318,97.15)(319,97.8)(320,97.45)};
+\addplot[plum,thick,mark=square*] coordinates{(318,97.40)(319,98.15)(320,97.65)};
+\addplot[rose,thick,mark=triangle*] coordinates{(318,97.0)(319,97.0)(320,96.65)};
+\addplot[slate,dashed,mark=diamond*] coordinates{(318,96.85)(319,97.25)(320,97.3)};
+\legend{Pro,FixedLR,MeanPool2,NoAffine}
+\end{axis}\end{tikzpicture}\end{center}
+\src{圖 12　各點為獨立訓練，線段只用來連接同一設定。種子不是時間或連續超參數。}
+\sub{兩輪內的觀察}
+第二層改平均池化，在三個種子下分別少答對 3、16、16 張。關閉仿射增強分別少 6、11、3 張。固定學習率則多 5、7、4 張。短程內固定步長可能比快速衰減更有利，但尚未比較八輪的固定步長模型，故保留原研究模型及官方評估，避免用一次新實驗重選測試成績。
+\sub{速度與變異來源}
+單工作者耗時中位數 4.277 秒，四工作者 1.182 秒，相除約 3.62 倍。工作者亂數狀態由 1234 起依序初始化，主種子控制初始化與洗牌。變更工作者數也可能影響樣本的增強與加總順序。三種子不足以推估母體分布，本報告不作顯著性宣稱。
+\partpage{實驗設計與結果}{4.6\quad 完整重訓：八輪收斂歷程}
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[width=.49\linewidth,height=64mm,xtick={1,...,8},xlabel=Epoch,ylabel={Cross-entropy},ymin=0]
+\addplot[rose,very thick,mark=*] coordinates{(1,.25738)(2,.098713)(3,.075029)(4,.0632)(5,.053768)(6,.045973)(7,.041842)(8,.038657)};
+\end{axis}\end{tikzpicture}
+\begin{tikzpicture}
+\begin{axis}[width=.49\linewidth,height=64mm,xtick={1,...,8},xlabel=Epoch,ylabel={Train accuracy (\%)},ymin=90,ymax=100]
+\addplot[sky,very thick,mark=*] coordinates{(1,91.995)(2,96.918)(3,97.705)(4,98.022)(5,98.342)(6,98.648)(7,98.778)(8,98.777)};
+\end{axis}\end{tikzpicture}
+\end{center}
+\src{圖 13　每輪數值是該輪訓練時的累計均值。訓練資料含增強，權重同時在更新。}
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrrr@{}}\toprule
+輪次 & CE & 訓練 \% & 輪末 LR & 分離累計秒 & 融合累計秒\\\midrule
+\tablefile epochs.tex 
+\bottomrule\end{tabular*}\end{center}
+\sub{交叉熵與分類準確率的差異}
+CE 取決於真值機率，命中率只看最大值的位置。第七至八輪，CE 由 0.041842 降至 0.038657，而命中率從 98.778\% 變成 98.777\%。前者能反映更多連續分數變化。這組訓練沒有逐輪的獨立驗證曲線，不能只憑訓練 CE 判斷泛化已經改善或已經過擬合。
+\sub{融合訓練反而較慢}
+45.4732 秒變為 51.2529 秒，增加 12.71\%。兩次保存的權重及快照逐位元組相同。推論時節省一次中間張量掃描，訓練時仍須保留導數和池化位置。這是可能的成本來源，沒有逐指令剖析可以確認唯一原因。兩條路徑各一次完整重訓，時間差僅對此環境負責。
+\partpage{實驗設計與結果}{4.7\quad 移植前後的執行時間比較}
+下表是舊混合版、初版 MASM 與優化 MASM 的歷史對照。每項短訓練各用 6,000 張兩輪。混合版為封存紀錄，兩種 MASM 版本以三次短訓練中位數比較。加速比的基準是初版 MASM。
+\begin{center}\begin{tabular}{@{}lrrrrr@{}}\toprule
+設定 & 混合秒 & 初版秒 & 優化秒 & 加速比 & 驗證 \%\\\midrule
+Rich &1.0470&1.8350&0.6185&2.97&91.45\\
+SiLU &0.8314&3.4101&0.1664&20.49&92.25\\
+ELU &0.5347&1.7192&0.1635&10.53&92.85\\
+GELU &0.8271&3.3721&0.1666&20.24&92.45\\
+Pro &1.4276&1.4430&1.0691&1.35&97.15\\\bottomrule
+\end{tabular}\end{center}
+\begin{center}\begin{tikzpicture}
+\begin{axis}[width=.96\linewidth,height=73mm,ybar,bar width=10pt,ymin=0,ymax=3.8,xtick=data,xticklabels={Rich,SiLU,ELU,GELU,Pro},ylabel={Training time (s)},legend columns=3,legend style={at={(.5,1.02)},anchor=south}]
+\addplot[fill=slate!45,draw=none] coordinates{(1,1.047)(2,.8314)(3,.5347)(4,.8271)(5,1.4276)};
+\addplot[fill=rose,draw=none] coordinates{(1,1.835)(2,3.4101)(3,1.7192)(4,3.3721)(5,1.443)};
+\addplot[fill=sky,draw=none] coordinates{(1,.6185)(2,.1664)(3,.1635)(4,.1666)(5,1.0691)};
+\legend{Mixed archive,MASM v1,Optimized}
+\end{axis}\end{tikzpicture}\end{center}
+\src{圖 14　五種短訓練案例。資料取自 models/port.txt 與 experiments/paired.csv。}
+\sub{SiLU 局部加速的適用範圍}
+快速指數實作用 $x=n\ln2+r$ 做範圍縮減，以向量多項式近似，再重建尺度。SiLU 和 GELU 近似均大量依賴指數。Pro 預設採 ReLU，受益範圍不同。在這組移植紀錄，Pro 完整八輪由 56.0952 秒變成 42.2444 秒，約 1.33 倍。這組版本和上一頁融合實驗不同，不能串乘加速比。
+\partpage{實驗設計與結果}{4.8\quad 同權重測試：速度、錯誤與儲存}
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}\toprule
+模式 & 三次全集秒數 & 每張 $\mu$s & 正確 & 改判 & bytes\\\midrule
+分離 FP32 & .728 / .727 / .729 & 72.75 & 9934 & 0 & 435504\\
+融合 FP32 & .643 / .642 / .646 & 64.30 & 9934 & 0 & 435504\\
+分離 INT8 & .906 / .909 / .917 & 90.85 & 9938 & 4 & 110192\\
+融合 INT8 & .916 / .911 / .915 & 91.51 & 9938 & 4 & 110192\\\bottomrule
+\end{tabular*}\end{center}
+\src{資料　models/paths.csv。單張數字用未四捨五入的三次全集時間中位數換算。改判相對於分離 FP32。}
+\begin{center}\begin{tikzpicture}
+\begin{axis}[width=.90\linewidth,height=67mm,xbar,bar width=12pt,xmin=0,xmax=110,ytick={1,2,3,4},yticklabels={INT8 fused,INT8 separate,FP32 fused,FP32 separate},nodes near coords,xlabel={Median latency per image (microseconds)}]
+\addplot[fill=sky!75,draw=none] coordinates{(91.51,1)(90.85,2)(64.30,3)(72.75,4)};
+\end{axis}\end{tikzpicture}\end{center}
+\src{圖 15　先暖機再量測三次，順序輪換。首次權重打包與磁碟讀取不在計時之內。}
+\sub{結果的解讀}
+FP32 融合降低 11.62\% 的延遲。INT8 即使減少參數表示，也需要動態求尺度、轉型及重新排列。融合與分離 INT8 的差距不到 1\%。表中的 110,192 bytes 是量化權重、偏置與尺度的表示量；程式仍保存原 FP32 及快取，不代表執行檔或整體 RAM 少了 74.7\%。
+\sub{額外的輸入處理}
+同一 FP32 模型的標準、Deskew、左右各位移一格再含原圖的三次投票，分別命中 9,934、9,940 和 9,939。該次全集時間分別為 656.2、960.7、2,218.2 毫秒。這是一組獨立評估，不等同上表三次時間的中位數。
+\partpage{實驗設計與結果}{4.9\quad 逐類錯誤與遮罩實驗}
+\begin{center}\small\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrrrrrr@{}}\toprule
+數字 & 真實數 & 預測數 & 正確數 & 漏判 & 精確率 \% & 召回率 \% & F1 \%\\\midrule
+\tablefile classes.tex 
+\bottomrule\end{tabular*}\end{center}
+\src{資料　新版 GUI 於 Standard、Fused、FP32 路徑重新評估的 experiments/confusion.csv，列為真值、欄為預測。}
+\sub{錯誤分類對精確率與召回率的影響}
+真值為 9、錯判為 8 的 9 張圖，會同時拉低 9 的召回率與 8 的精確率。數字 8 有 972 張判對，但模型共預測 991 次為 8，故精確率為 98.083\%。數字 5 有 13 張漏判，其中 8 張被判為 3。這些局部模式在單一整體準確率中看不出來。
+\begin{center}
+\includegraphics[width=.65\linewidth,trim=590bp 119bp 25bp 504bp,clip]{../figures/mask.png}
+\end{center}
+\src{圖 16　Test \#2462，真值 2。相同權重下，遮罩前後的類別分布。}
+\sub{干預與限制}
+選取右圖約 $(12,12)$ 的位置，將中心周圍 $7\times7$ 像素清零。原預測 0 的機率從 86.96\% 下降至 13.06\%，相差 73.90 個百分點，分類改為 2。遮罩也會製造訓練集不常見的邊緣。此例只能說明局部敏感度，不能證明模型總是利用相同筆畫，也不能視為一種通用校正方法。
+\partpage{驗證}{5\quad 數值驗證與回歸測試}
+\sub{從微小擾動檢查導數}
+使用同一張輸入，對某個權重 $w$ 各加減 $h=0.0002$，跑兩次前向求中央差分。比較該位置的反向梯度與有限差分近似值的絕對差。靠近 ReLU 轉折、最大值換位或單精度捨入都可能影響差值。
+\eqbox{g_\mathrm{num}=\frac{L(w+h)-L(w-h)}{2h},\qquad E=|g_\mathrm{num}-g_\mathrm{backprop}|}
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}\toprule
+啟動函數 & 梯度最大絕對差 & 函數值最大差 & 斜率最大差\\\midrule
+ReLU &0.000182&--&--\\
+Leaky ReLU &0.000427&--&--\\
+PReLU &0.000533&--&--\\
+ELU &0.000711&$5.96\cdot10^{-8}$&$5.96\cdot10^{-8}$\\
+GELU 近似 &0.000199&$2.38\cdot10^{-7}$&$3.58\cdot10^{-7}$\\
+SiLU &0.000171&$4.77\cdot10^{-7}$&$4.77\cdot10^{-7}$\\\bottomrule
+\end{tabular}\end{center}
+\src{來源　models/checks.txt 上半部。梯度每種抽四個權重。函數值及斜率以 SSE2 對照 x87，每種各 16,384 點。破折號代表沒有對應比較。}
+\sub{從核心到介面}
+自動化測試在獨立工作目錄建立六層模型，以 60,000 張訓練一輪，FP32 與 INT8 分別答對 9,707 與 9,706 張。另一組十六層網路完成一次更新。測試也涵蓋草稿復原、拖曳、鍵盤切換、模型載入、暫停後的 Adam 預覽、混淆矩陣回跳與音訊開關。這些是功能檢查，不能替代所有可能架構的收斂驗證。
+\sub{附錄影像的擷取方法}
+附錄 A 的畫面由同一版 Win32 程式加入測試入口、透過視窗訊息操作再擷取 GDI 畫面。它們展示實際輸出。對應的程式節錄保留原檔行號；部分頁面展示產生該數值的核心，按鈕與繪圖由 C 實作。啟動時選 Load study，先完成 Tiny 一輪，之後重載研究模型。每次計時可因主機負載不同而異。

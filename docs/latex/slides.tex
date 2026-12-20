@@ -1,0 +1,112 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+\input{style}
+\usepackage{array}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{normal text}{fg=navy,bg=white}
+\title{ASMNIST：以 x86 組合語言實作之可自訂架構卷積神經網路訓練、實驗與分析系統應用於 MNIST 手寫數字辨識}
+\hypersetup{pdftitle={ASMNIST：以 x86 組合語言實作之可自訂架構卷積神經網路訓練、實驗與分析系統應用於 MNIST 手寫數字辨識},pdfauthor={黃士育、許家睿}}
+\newcommand{\atxy}[3]{\node[anchor=north west,align=left,inner sep=0pt] at (#1,#2) {#3};}
+\newcommand{\lettering}[2]{\fontsize{#1}{#2}\selectfont}
+\newcommand{\heading}[1]{{\bfseries\color{sky}#1}}
+\newcommand{\smallnote}[1]{{\lettering{8}{10}\color{slate}#1}}
+\newcommand{\hdr}[3]{
+\atxy{.78}{.42}{\lettering{8}{9}\bfseries\color{sky}#1}
+\node[anchor=north east,inner sep=0pt,font=\small,text=slate] at (15.22,.4) {ASMNIST\quad #2\,/\,5};
+\atxy{.76}{.99}{\lettering{17.5}{20}\bfseries #3}
+\draw[sky,line width=.65pt] (.78,1.87)--(15.22,1.87);}
+
+\begin{document}
+\begin{frame}[plain]
+\centering\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1cm,y=-1cm,>=stealth]
+\atxy{.8}{.58}{\smallnote{NATIONAL CENTRAL UNIVERSITY\quad / \quad Assembly Language and System Programming}}
+\draw[sky,line width=.7pt] (.8,1.07)--(15.2,1.07);
+\atxy{.75}{1.62}{\lettering{34}{38}\brand}
+\atxy{.79}{3.15}{\lettering{14}{19}\bfseries 以 x86 組合語言實作之可自訂架構\\[3pt]\lettering{14}{19}\bfseries 卷積神經網路訓練、實驗與分析系統\\[3pt]\lettering{14}{19}\bfseries 應用於 MNIST 手寫數字辨識}
+\atxy{.8}{5.57}{\lettering{11.5}{15}\bfseries\color{sky} Handwritten digit recognition in 32-bit MASM}
+\atxy{.8}{6.21}{Design, train and analyze a CNN built from scratch.}
+\atxy{10.74}{1.65}{\includegraphics[width=4.46cm,trim=40bp 380bp 880bp 144bp,clip]{../figures/epoch8.png}}
+\atxy{10.74}{6.34}{\smallnote{Monitor input, drawn by hand}}
+\draw[navy!30] (.8,7.09)--(15.2,7.09);
+\atxy{.8}{7.60}{\bfseries 黃士育\quad\normalfont 114502540\qquad\bfseries 許家睿\quad\normalfont 114502576}
+\node[anchor=north east,inner sep=0pt,text=sky,font=\bfseries] at (15.2,7.60) {Live demonstration};
+\end{tikzpicture}
+\end{frame}
+\begin{frame}[plain]
+\centering\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1cm,y=-1cm,>=stealth]
+\hdr{DATASET AND MODEL}{2}{From one digit to ten class probabilities}
+\atxy{.78}{2.30}{\heading{Pro model}}
+\atxy{3.3}{2.31}{\smallnote{60,000 training images\qquad 10,000 test images\qquad 758,592 multiply-accumulates per image}}
+\foreach \x/\size/\depth/\name/\shape/\op in {1.74/1.39/0/Input/28 × 28 × 1/Grayscale,4.81/1.12/5/Conv 1/13 × 13 × 16/ReLU + max pool,7.92/.88/9/Conv 2/5 × 5 × 32/ReLU + max pool,11.06/.56/4/Dense/128 units/800 inputs,14.13/.38/0/Softmax/10 classes/Digits 0 to 9}{
+\foreach \j in {0,...,\depth}{
+\pgfmathsetmacro{\xx}{\x-.5*\size+.085*(\j-.5*\depth)}
+\filldraw[fill=sky!13,draw=sky,line width=.45pt] (\xx,4.06+.7*\size)--++(\size,-.4*\size)--++(0,-\size)--++(-\size,.4*\size)--cycle;}
+\node[font=\bfseries] at (\x,5.57){\name};
+\node at (\x,6.09){\shape};
+\node[font=\small,text=slate] at (\x,6.60){\op};}
+\foreach \x in {1.74,4.81,7.92,11.06}{\draw[->,line width=.8pt,sky] (\x+.99,4.06)--(\x+2.08,4.06);}
+\draw[navy!30] (.78,7.19)--(15.22,7.19);
+\atxy{.78}{7.58}{\heading{Model editor}}
+\atxy{3.43}{7.58}{Editing a layer updates tensor shapes, weight storage\\and operation counts before training starts.}
+\end{tikzpicture}
+\end{frame}
+\begin{frame}[plain]
+\centering\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1cm,y=-1cm,>=stealth]
+\hdr{MONITOR AND ANALYSIS}{3}{How the CNN learns from each batch}
+\foreach \x/\label/\op in {1.81/Forward pass/Convolution,4.92/Prediction/Softmax,8.04/Loss/Cross-entropy,11.16/Backward pass/Gradients,14.18/Update/Adam}{
+\node[font=\small\bfseries] at (\x,2.61){\label};
+\node[font=\small,text=slate] at (\x,3.15){\op};}
+\foreach \x in {1.81,4.92,8.04,11.16}{\draw[->,sky,thick](\x+1.28,2.61)--(\x+1.79,2.61);}
+\draw[->,sky] (14.18,3.49)--(14.18,3.79)--node[midway,fill=white,font=\footnotesize]{Next batch of 64 images}(1.81,3.79)--(1.81,3.49);
+\atxy{.8}{4.39}{\heading{Training loss by epoch}}
+\begin{scope}[shift={(1.73,7.70)},x=.76cm,y=8.5cm]
+\foreach \v in {0.0,0.1,0.2,0.3}{\draw[navy!17] (0,\v)--(7.3,\v);\node[left,font=\footnotesize,text=slate] at (0,\v){\v};}
+\draw[sky,line width=1.35pt] plot coordinates {(0,.257380)(1,.098713)(2,.075029)(3,.063200)(4,.053768)(5,.044973)(6,.041842)(7,.038657)};
+\foreach \i/\v in {1/.257380,2/.098713,3/.075029,4/.063200,5/.053768,6/.044973,7/.041842,8/.038657}{
+\fill[sky] (\i-1,\v) circle[radius=1.6pt];\node[below,font=\footnotesize] at (\i-1,0){\i};}
+\node[right,font=\small,text=sky] at (.05,.255){0.2574};
+\node[above,font=\small,text=sky] at (6.85,.053){0.0387};
+\end{scope}
+\atxy{.8}{8.28}{\smallnote{Pro model, mean training cross-entropy per epoch}}
+\atxy{8.41}{4.39}{\heading{Inside the MASM kernel}}
+\atxy{8.41}{5.06}{\texttt{SHUFPS} copies one input to four lanes.\\[3pt]\texttt{MULPS} multiplies it by four weights.\\[3pt]\texttt{ADDPS} updates four output sums.}
+\atxy{8.41}{6.96}{\bfseries Scalar\quad 318.45 $\mu$s\qquad SSE\quad 79.21 $\mu$s}
+\atxy{8.41}{7.65}{\smallnote{Median inference time per image, five paired runs}\\\smallnote{of 64 images on Apple M5 under Wine.}}
+\end{tikzpicture}
+\end{frame}
+\begin{frame}[plain]
+\centering\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1cm,y=-1cm,>=stealth]
+\hdr{LAB}{4}{What changes a prediction from 0 to 2?}
+\atxy{.78}{2.34}{\heading{Test image 2462}}
+\atxy{.78}{3.02}{\includegraphics[width=3.0cm,trim=635bp 265bp 397bp 370bp,clip]{../figures/mask.png}}
+\atxy{4.12}{3.02}{\includegraphics[width=3.0cm,trim=850bp 265bp 182bp 370bp,clip]{../figures/mask.png}}
+\atxy{.78}{6.32}{\bfseries Original}
+\atxy{4.12}{6.32}{\bfseries $7\times7$ mask}
+\atxy{.78}{6.87}{$P(0)=86.96\%$}
+\atxy{4.12}{6.87}{$P(0)=13.06\%$}
+\atxy{.78}{7.70}{\smallnote{The predicted class changes from 0 to 2 when}\\\smallnote{the mask covers part of the upper loop.}}
+\atxy{8.03}{2.34}{\heading{Results on all 10,000 test images}}
+\atxy{8.03}{3.05}{\renewcommand{\arraystretch}{1.31}\begin{tabular*}{7.13cm}{@{\extracolsep{\fill}}lrr@{}}
+\toprule Method & Accuracy & Errors\\\midrule
+Standard FP32 & 99.34\% & 66\\
+FP32 with deskew & \textbf{99.40\%} & \textbf{60}\\
+INT8 & 99.38\% & 62\\\bottomrule
+\end{tabular*}}
+\atxy{8.03}{6.30}{Deskewing reduced the error count by six\\with the same trained weights.}
+\atxy{8.03}{7.70}{\smallnote{Lab also checks gradients, compares scalar and SIMD}\\\smallnote{execution, and reports errors by class.}}
+\end{tikzpicture}
+\end{frame}
+\begin{frame}[plain]
+\centering\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1cm,y=-1cm,>=stealth]
+\hdr{IMPLEMENTATION}{5}{Team contributions and development tools}
+\atxy{.78}{2.32}{\renewcommand{\arraystretch}{1.12}\begin{tabular}{@{}p{2.8cm}>{\raggedright}p{4.48cm}>{\raggedright\arraybackslash}p{6.2cm}@{}}
+\heading{Author}&\heading{Responsibilities}&\heading{Main functions}\\\midrule
+黃士育\quad 50\% & Network layout, training and backpropagation &\small\texttt{\_layout, \_forwardNet, \_backwardNet, \_batchNet, \_update4, \_probability}\\[6pt]
+許家睿\quad 50\% & Image processing, SIMD, quantization and evaluation &\small\texttt{\_transform, \_normalizeInk, \_linear4, \_linear8, \_dot8, \_scoreNet, \_checkNet}\\\bottomrule
+\end{tabular}}
+\atxy{.78}{5.58}{\heading{Libraries and tools}}
+\atxy{.78}{6.08}{Microsoft MASM, Irvine32, C, Win32 GDI and WinMM for the Windows application.\\Zig, Wine, GNU Make, Python and XeLaTeX for builds, tests and documentation.}
+\atxy{.78}{7.16}{\heading{AI assistance}}
+\atxy{.78}{7.68}{ChatGPT and OpenAI Codex assisted with setup, MASM and C code generation,\\debugging, kernel optimization, testing and documentation.}
+\end{tikzpicture}
+\end{frame}
+\end{document}

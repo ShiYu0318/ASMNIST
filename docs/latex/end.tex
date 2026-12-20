@@ -1,0 +1,58 @@
+\partpage{結論}{6\quad 結論、限制與後續工作}
+\sub{主要結果}
+核心用連續輸出通道排列權重，使同一個輸入能與多個輸出係數相乘。前向與反向共用層描述，梯度按工作者獨立累積。從單一像素到機率，再由損失回到某一權重的更新，都可以透過介面、程式碼與模型檔交叉檢查。
+
+在本機平台，前向點積向量化的受益大於完整訓練，融合改善 FP32 推論但完整重訓變慢。量化大幅縮小有效參數資料量，延遲卻增加。若目標是此環境下的標準推論速度，選融合 FP32；若願意增加前處理成本來換取較少錯誤，保留同一組權重並使用 Deskew。
+\sub{外部效度}
+所有數據應與環境一起閱讀。Wine 執行 x86 程式的成本未必等同原生 Windows。AVX 路徑尚未在支援它的實體 x86 CPU 上做同條件驗證。手寫畫布是互動示範，沒有招募獨立受試者，不能把 MNIST 的命中率套用至任意筆跡、照片或多位數字。
+\sub{後續研究}
+\begin{enumerate}
+\item 固定資料與初始化，在原生 Windows 上對照 SSE 與 AVX，保留每次原始時間、暖機次數與誤差。以隨機順序重測，分開冷啟動與穩態時間。
+\item 以更長訓練預算比較 FixedLR、Cosine 與 MeanPool2，另設驗證集挑選排程，測試集只作最終確認。記錄更多種子與配對差的區間估計。
+\item 計時量化、重排、內積與還原四個階段，再決定是否值得引入量化感知訓練。報告峰值常駐記憶體，而不只計算權重表示量。
+\item 對人工手寫樣本建立一致的收集流程，區分筆跡風格、筆刷粗細及裁切差異，再對照正規化與校正策略。
+\end{enumerate}
+\partpage{作者分工}{7\quad 成員分工、工具與 AI 使用}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llll}\toprule
+班級與姓名 & 學號 & 比例 & 負責模組\\\midrule
+資工二 A 黃士育 &114502540&50\%&模型架構、訓練與反向傳播\\
+資工二 B 許家睿 &114502576&50\%&前處理、向量化、量化與評估\\\bottomrule
+\end{tabular*}
+\sub{主要函式的程式分工}
+以下依團隊指定的模組分工列示。共同採用 AI 輔助程式開發，比例描述兩名成員間的專案分工。
+\begin{itemize}
+\item 黃士育：\texttt{\_layout}、\texttt{\_forwardNet}、\texttt{\_backwardNet}、\texttt{\_batchNet}、\texttt{\_update4}、\texttt{\_probability}。
+\item 許家睿：\texttt{\_transform}、\texttt{\_normalizeInk}、\texttt{\_linear4}、\texttt{\_linear8}、\texttt{\_dot8}、\texttt{\_scoreNet}、\texttt{\_checkNet}、\texttt{\_checkPacked}。Studio 動態量化的主計算路徑另見 \texttt{qLinear}。
+\end{itemize}
+\sub{工具與函式庫}
+Microsoft MASM 負責組譯，Irvine32 用於主控台輸出。Win32、GDI 與 WinMM 提供視窗、繪圖與音效。macOS 使用 Zig、GNU Make、Wine；Windows 提供 MSVC 建置腳本。Python 整理結果與打包，XeLaTeX、Beamer、TikZ、PGFPlots 製作文稿與圖表。
+\sub{AI-assisted development}
+使用 ChatGPT 與 OpenAI Codex 協助環境建置、演算法討論、生成與修改 MASM 神經網路核心和 C 介面程式碼、語法除錯、效能最佳化、自動化測試及實驗執行。AI 亦協助數據整理、技術說明、英文講稿與 LaTeX 文件製作。CNN 訓練和推論在本機執行，沒有呼叫外部模型服務。
+\sub{如何檢驗產出}
+以中央差分檢查梯度，以同輸入純量與向量路徑比對輸出，再以實際測試集衡量效果。保留移植初版效能退步和 INT8 變慢的結果，使最佳化結論可由原始紀錄查核。
+\partpage{參考資料}{8\quad 參考資料與重現索引}
+\sub{演算法與平台}
+[1] Y. LeCun, L. Bottou, Y. Bengio and P. Haffner. \emph{Gradient-Based Learning Applied to Document Recognition}. Proceedings of the IEEE, 86(11), 1998. \href{https://doi.org/10.1109/5.726791}{doi:10.1109/5.726791}. 卷積網路與手寫數字辨識背景。
+
+[2] D. P. Kingma and J. Ba. \emph{Adam: A Method for Stochastic Optimization}. ICLR 2015. \url{https://arxiv.org/abs/1412.6980}
+
+[3] B. Jacob et al. \emph{Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference}. CVPR 2018. \url{https://arxiv.org/abs/1712.05877}。本作採混合精度推論，並未照搬整數全路徑。
+
+[4] Intel. \href{https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html}{Intel 64 and IA-32 Architectures Software Developer’s Manual}, Vol. 2. 指令參考。
+
+[5] \href{https://www.tensorflow.org/datasets/catalog/mnist}{MNIST dataset catalog}. 資料規格對照，程式執行不相依 TensorFlow。
+\sub{原始碼與實驗資料}
+\begin{tabular}{@{}p{63mm}p{89mm}@{}}\toprule
+程式或資料 & 用途\\\midrule
+\texttt{src/asm/main.asm} & 組譯入口與 Irvine32 輸出\\
+\texttt{src/asm/studio32.asm} & 網路配置、核心迴圈、批次訓練\\
+\texttt{src/asm/engine.asm} & SSE、AVX、池化、機率與更新\\
+\texttt{src/asm/controller.asm} & 工作者、選模、數值檢查\\
+\texttt{src/asm/studio\_int8.asm} & 量化、重排、動態整數點積\\
+\texttt{experiments/ablation/pro.csv} & 三種子驗證與兩輪原始紀錄\\
+\texttt{tests/walkthrough.inc} & 操作截圖使用的事件流程\\
+\texttt{tests/gui.inc} & GUI、模型、音效回歸檢查\\\bottomrule
+\end{tabular}
+\sub{重現順序}
+使用 Windows 套件的獨立解壓副本。先用 \texttt{ASMNIST.exe test} 評估隨附模型，接著使用 \texttt{verify}、\texttt{analyze}。重新執行 \texttt{study}、\texttt{reference}、\texttt{compare} 會覆寫相應研究結果。自訂模型存在時，測試預設優先載入它。完整操作方式見 README。
+

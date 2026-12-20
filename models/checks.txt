@@ -1,0 +1,18 @@
+Studio MASM32   /   central differences, epsilon 0.0002, four weights per activation
+ReLU               max absolute gradient difference   0.000182
+Leaky              max absolute gradient difference   0.000427
+PReLU              max absolute gradient difference   0.000533
+ELU                max absolute gradient difference   0.000711
+GELU approx        max absolute gradient difference   0.000199
+SiLU               max absolute gradient difference   0.000171
+SSE2 vs x87, 16384 samples per function   /   max absolute value and slope differences
+ELU                 5.96046448e-08        5.96046448e-08
+GELU approx         2.38418579e-07        3.57627869e-07
+SiLU                4.76837158e-07        4.76837158e-07
+Dashboard seed 42   /   5-run medians, training per 2500 images, inference per image
+Scalar 6.024 us | SSE 1.820 us | max map error 0
+Inference Scalar/SSE 10.204 / 6.086 us | Training Scalar/SSE 34.763 / 24.360 ms | Max weight error 0
+FP32 9653/10000 6.115 us 27240 bytes | INT8 9645/10000 10.050 us 6912 bytes | changes 47 | clips 35
+INT8 reference 19.282 us
+INT8 dispatch 1 10.230 us, identical classes
+Host: Apple M5, Wine, PE32 x86. SSE + SSSE3 enabled. AVX unavailable.

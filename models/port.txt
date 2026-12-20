@@ -1,0 +1,17 @@
+01    Affected trials     /     6,000 images x 2 epochs     /     median of three runs
+Method|Mixed archive|MASM v1|Optimized|Speedup|Validation
+Rich|1.0470 s|1.8350 s|0.6185 s|2.97x|91.45%
+SiLU|0.8314 s|3.4101 s|0.1664 s|20.49x|92.25%
+ELU|0.5347 s|1.7215 s|0.1635 s|10.53x|92.85%
+GELU|0.8271 s|3.3721 s|0.1666 s|20.24x|92.45%
+Pro|1.4276 s|1.4430 s|1.0691 s|1.35x|97.15%
+All five validation hit counts matched across builds. Speedup compares optimized with MASM v1.
+02    Pro     /     60,000 images x 8 epochs     /     one run per build
+Phase|Mixed archive|MASM v1|Optimized|Speedup|Test
+Training|63.8796 s|56.0952 s|42.2444 s|1.33x|--
+Standard|0.8779 s|0.8398 s|0.7279 s|1.15x|99.34%
+Deskew|1.8547 s|1.1485 s|1.0347 s|1.11x|99.40%
+TTA x3|3.2407 s|2.7979 s|2.4517 s|1.14x|99.39%
+Pro weights matched byte for byte at initialization and after all eight epochs.
+Test timing covers 10,000 images. Training time excludes scoring and checkpoint writes.
+Apple M5    /    Wine    /    Windows x86    /    SSE2    /    seed 318

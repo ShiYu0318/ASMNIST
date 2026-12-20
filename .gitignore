@@ -1,0 +1,41 @@
+# toolchain and build outputs
+.tools/
+*.exe
+*.obj
+*.pdb
+*.lib
+*.zip
+dist/
+
+# dataset (download with scripts/prepare-data.py)
+data/
+
+# local runs (only the study model is published)
+models/custom.*
+models/reference.bin
+models/reference.frames
+models/reference.trace
+models/stages.bin
+models/training.csv
+
+# optional local sound pack
+/local-audio/
+*.wav
+
+# LaTeX intermediates and speaker notes
+docs/latex/*.aux
+docs/latex/*.log
+docs/latex/*.out
+docs/latex/*.toc
+docs/latex/*.nav
+docs/latex/*.snm
+docs/latex/*.fls
+docs/latex/*.fdb_latexmk
+docs/latex/*.xdv
+docs/latex/script.*
+
+# OS / editor
+.DS_Store
+__pycache__/
+.vscode/
+.idea/

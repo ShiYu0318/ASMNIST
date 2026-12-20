@@ -1,0 +1,7 @@
+* text=auto
+*.bat text eol=crlf
+*.sh text eol=lf
+*.bin binary
+*.trace binary
+*.frames binary
+*.png binary

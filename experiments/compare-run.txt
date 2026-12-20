@@ -1,0 +1,12 @@
+pass 0 fused 0 int8 0 hits 9934 0.72750s changes 0
+pass 0 fused 1 int8 0 hits 9934 0.64300s changes 0
+pass 0 fused 0 int8 1 hits 9938 0.90594s changes 4
+pass 0 fused 1 int8 1 hits 9938 0.91574s changes 4
+pass 1 fused 1 int8 0 hits 9934 0.64188s changes 0
+pass 1 fused 0 int8 1 hits 9938 0.90855s changes 4
+pass 1 fused 1 int8 1 hits 9938 0.91146s changes 4
+pass 1 fused 0 int8 0 hits 9934 0.72652s changes 0
+pass 2 fused 0 int8 1 hits 9938 0.91125s changes 4
+pass 2 fused 1 int8 1 hits 9938 0.91513s changes 4
+pass 2 fused 0 int8 0 hits 9934 0.72868s changes 0
+pass 2 fused 1 int8 0 hits 9934 0.64645s changes 0

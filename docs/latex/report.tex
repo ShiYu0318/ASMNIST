@@ -1,0 +1,280 @@
+\documentclass[11pt,a4paper]{article}
+\input{style}
+\usepackage[margin=21mm,top=24mm,bottom=23mm,headheight=16pt]{geometry}
+\usepackage{fancyhdr,hyperref,listings,pgfplots}
+\pgfplotsset{compat=1.18,every axis/.append style={axis line style={slate!45},tick style={slate!40},tick label style={font=\footnotesize},ylabel style={font=\small},xlabel style={font=\small},grid=major,grid style={black!8},legend style={draw=none,font=\small}}}
+\hypersetup{colorlinks=true,urlcolor=sky,linkcolor=navy,pdftitle={ASMNIST：以 x86 組合語言實作之可自訂架構卷積神經網路訓練、實驗與分析系統應用於 MNIST 手寫數字辨識},pdfauthor={黃士育、許家睿}}
+\IfFontExistsTF{Songti TC}{\setCJKmainfont[AutoFakeBold=1.5]{Songti TC}}{}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily ASMNIST}
+\fancyhead[R]{\small\sffamily\nouppercase{\leftmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{.3pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}\renewcommand{\baselinestretch}{1.16}
+\setlength{\emergencystretch}{3em}
+\newcommand{\partpage}[2]{\clearpage\markboth{#1}{}\phantomsection\addcontentsline{toc}{section}{#2}
+{\sffamily\fontsize{18}{23}\selectfont\bfseries #2\par}\vspace{3mm}}
+\newcommand{\sub}[1]{\par\vspace{2mm}{\sffamily\bfseries #1\par}\nopagebreak}
+\newcommand{\src}[1]{\par{\small #1\par}}
+\newcommand{\eqbox}[1]{\begin{equation}#1\end{equation}}
+\lstset{basicstyle=\ttfamily\fontsize{9}{10.7}\selectfont,frame=lines,rulecolor=\color{black!40},breaklines=true,columns=fullflexible,keepspaces=true,numbers=left,numberstyle=\tiny\color{slate},numbersep=5pt,xleftmargin=20pt,aboveskip=6pt,belowskip=6pt}
+\makeatletter\let\tablefile\@@input\makeatother
+\begin{document}
+\thispagestyle{empty}\sffamily
+\textbf{國立中央大學　資訊工程學系}\hfill 2026 年 12 月\\
+組合語言與系統程式　期末專題報告\par
+\rule{\linewidth}{.5pt}
+\vspace{8mm}
+{\fontsize{48}{55}\selectfont\brand\par}
+{\fontsize{19.5}{25}\selectfont\bfseries 以 x86 組合語言實作之可自訂架構卷積神經網路\\訓練、實驗與分析系統應用於 MNIST 手寫數字辨識\par}
+\medskip
+{\large\color{slate}Handwritten Digit Recognition in 32-bit x86 Assembly\\CNN Architecture Design, Training and Analysis\par}
+\vspace{6mm}
+\includegraphics[width=\linewidth]{../figures/model.png}
+\vfill
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llll}
+\toprule
+資工二 A & 黃士育 & 114502540 & 50\%\\
+資工二 B & 許家睿 & 114502576 & 50\%\\\bottomrule
+\end{tabular*}
+\normalfont\partpage{摘要}{摘要}
+ASMNIST 是一套用於 MNIST 手寫數字辨識的神經網路實驗系統。使用者可以增減卷積層與全連接層、調整訓練參數，並對同一模型進行梯度檢查與錯誤分析。卷積神經網路的運算核心以 32 位元 x86 MASM 手寫實作，涵蓋像素正規化、前向傳播、反向傳播、參數更新及整數量化推論。Win32 介面負責設定模型、管理訓練狀態及顯示中間張量。實驗分別量測分類誤差、推論延遲與參數儲存量，並在相同權重下比較不同運算路徑。
+
+先導實驗比較 26 組設定，以第二輪驗證準確率選出 Pro 架構。重新初始化後，使用 MNIST 全部 60,000 張訓練影像進行八輪訓練。標準 FP32 推論的測試錯誤為 66/10,000，加入傾斜校正後降至 60/10,000。另以三個隨機種子執行九項單因子消融實驗。當第二層以平均池化取代最大池化時，兩輪後的平均驗證準確率下降 0.58 個百分點。
+
+\sub{主要量測結果}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll}
+\toprule 目標 & 量測對象 & 主要結果\\\midrule
+分類正確率 & FP32 加 Deskew & 99.40\%，錯 60 張\\
+標準推論延遲 & 融合 FP32，三次中位數 & 每張 64.30 微秒\\
+參數表示大小 & 動態 INT8 & 110,192 bytes，減少 74.70\%\\\bottomrule
+\end{tabular*}
+
+表中各列採用不同推論設定。延遲為三次全測試集執行時間的中位數除以樣本數，儲存量僅計參數表示所需的位元組。
+
+\sub{Abstract}
+We built a configurable 32-bit x86 CNN engine that trains from raw MNIST pixels. Assembly routines implement the forward pass, backpropagation, optimization and quantized inference. A Win32 application exposes intermediate tensors and checkpoints. After eight epochs on 60,000 images, the model classified 9,934 of 10,000 test images correctly. Deskewing increased the count to 9,940. Fusing FP32 operators reduced median inference latency by 11.62\%, but full training took longer in the paired historical runs. INT8 reduced parameter storage by 74.70\% while increasing latency on the measured system. A separate three-seed experiment isolates short-run effects of nine changes to the Pro configuration.
+\src{Keywords　MASM · SSE · convolution · quantization · numerical verification · ablation}
+\clearpage\markboth{CONTENTS}{}\renewcommand{\contentsname}{目錄}\begingroup\small\setlength{\parskip}{0pt}\tableofcontents\endgroup
+\partpage{系統設計}{1.1\quad 系統架構與模組分工}
+ASMNIST 的訓練與推論共用同一份層描述。模型配置階段計算各層的張量尺寸及緩衝區位移，執行階段依層序呼叫 MASM 核心。Win32 介面可在固定輸入與權重下讀取特徵圖，並將不同運算路徑的結果逐項比對。
+
+\sub{資料流與控制流程}
+\begin{center}
+\begin{tikzpicture}[>=Stealth,font=\small,block/.style={draw=sky!65,fill=ice,text width=3.6cm,align=center,minimum height=1.2cm}]
+\node[block](a) at (0,0){MNIST 原始資料\\或手寫輸入};
+\node[block](b) at (5.35,0){正規化與資料增強\\augment.asm};
+\node[block](c) at (10.7,0){CNN 前向計算\\studio32.asm};
+\node[block](d) at (10.7,-2.5){損失與反向傳播\\engine.asm};
+\node[block](e) at (5.35,-2.5){合併梯度、更新權重\\worker pool};
+\node[block](f) at (0,-2.5){快照與 CSV\\session.h};
+\node[block](g) at (0,-5){Analysis\\歷史實驗};
+\node[block](h) at (5.35,-5){Monitor\\同圖跨輪回放};
+\node[block](i) at (10.7,-5){Lab\\梯度與評估};
+\foreach \u/\v in {a/b,b/c,c/d,d/e,e/f,f/g,e/h,d/i}\draw[->,thick,sky](\u)--(\v);
+\draw[->,sky,thick](e)--node[left]{下一批}(b);
+\end{tikzpicture}
+\end{center}
+\src{圖 1　訓練依賴與觀測點。推論可在前向後直接輸出，無須反傳。}
+\sub{模組介面}
+C 負責讀取原始檔、回應事件、保存模型及繪製圖表，Lab 的統計也在 C 端計算。MASM 負責核心訓練與推論。組語的外部函式由 C 的宣告對應，資料結構、欄位偏移和呼叫約定均須相符。更動欄位順序會影響所有用固定位移讀取設定的組語。
+
+\sub{驗證方式}
+數值層以有限差分和純量參考實作檢查。系統層以訓練、存檔、載入、回放和互動測試檢查。實驗層則分開比較同權重推論、完整訓練及短期消融，避免把不同時間尺度的結果混為一談。
+\partpage{系統設計}{1.2\quad 資料分割、索引與像素表示}
+\resizebox{\linewidth}{!}{\begin{tikzpicture}[x=1cm,>=Stealth]
+\fill[sky] (0,0) rectangle (1.5,1);
+\fill[ice] (1.5,0) rectangle (14.5,1);
+\fill[plum] (14.5,0) rectangle (15,1);
+\node at (8,.5){其餘 52,000 張};
+\draw[sky,->](.75,1.6)--(.75,1);\node[anchor=west] at (0,1.9){前 6,000 張：先導訓練};
+\draw[plum,->](14.75,1.6)--(14.75,1);\node[anchor=east] at (15,1.9){末 2,000 張：先導驗證};
+\draw[<->,thick](0,-.42)--node[below]{選模後重新初始化，使用全部 60,000 張訓練八輪}(15,-.42);
+\fill[navy] (0,-2.4) rectangle (2.5,-1.5);\node[right] at (2.8,-1.95){官方測試集另有 10,000 張，不參與權重更新。};
+\end{tikzpicture}}
+\src{圖 2　橫向長度依樣本量繪製。先導驗證切分與 GUI 早停切分不同。}
+\sub{從檔案到記憶體}
+執行檔使用已去除 IDX 檔頭的四個位元組陣列。每張圖有 28 行、28 列，亮度 0 到 255。訓練圖片占 47,040,000 bytes，訓練標籤占 60,000 bytes。測試圖片占 7,840,000 bytes，另有 10,000 bytes 的標籤。讀檔端先核對檔長與標籤範圍，再交給核心。
+\eqbox{\mathrm{offset}(i,r,c)=784i+28r+c,\qquad x=\mathrm{pixel}/255}
+舉例而言，第 12 張圖（索引 11）的第 3 行、第 6 列（索引 2、5）位於相對位移 $8624+56+5=8685$。原值 128 進入 FP32 後約為 0.502。影像位址與標籤都由同一個索引取得，洗牌只交換索引。
+\sub{驗證集與測試集的用途}
+反覆依測試表現調整超參數會把測試資料帶入選擇流程。先導實驗固定第二輪驗證命中數為選模依據。最後的 Deskew、TTA 與 INT8 都有看過官方測試結果，因此這些路徑比較屬於描述性結果。要做新的無偏部署估計，仍需保留另一份未參與開發的測試集。
+\sub{早停與學習率排程的驗證切分}
+當自訂訓練啟用 Early stop 或 Plateau 時，介面會保留 5,000 張驗證、訓練 55,000 張。報告所列八輪完整訓練關閉兩項條件。
+\partpage{系統設計}{1.3\quad Pro 架構與運算預算}
+\resizebox{\linewidth}{!}{\network}
+\src{圖 3　兩個卷積區塊後接隱藏全連接層。標示池化後形狀，堆疊厚度示意通道數。}
+\sub{逐層推導}
+步幅 1、零補邊量為 0。輸入邊長 $H$、卷積核邊長 $K$，卷積輸出為 $H-K+1$。池化以步幅 2 在完整的 $2\times2$ 區塊取值，邊長為 $\lfloor(H-K+1)/2\rfloor$。第二層卷積輸出為 $11\times11$，最後一行與一列不形成完整池化區塊。
+\begin{center}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+層 & 每個輸出輸入量 & 輸出寬度 & FP32 槽 & 理論 MAC\\\midrule
+Conv 1 & 9 & 16 & 160 & 97,344\\
+Conv 2 & 144 & 32 & 4,640 & 557,568\\
+Dense & 800 & 128 & 102,528 & 102,400\\
+分類 & 128 & 10（補至 12） & 1,548 & 1,280\\\midrule
+總和 &&&108,876&758,592\\\bottomrule
+\end{tabular}
+\end{center}
+\sub{空間和運算量由不同層主導}
+\begin{tikzpicture}[x=.119cm]
+\foreach \y/\a/\b/\c/\lab in {1/0.15/4.41/98.58/儲存,0/12.83/86.33/99.83/乘加}{
+\node[left] at (0,\y+.25){\lab};
+\fill[azure] (0,\y) rectangle (\a,\y+.5);
+\fill[sky] (\a,\y) rectangle (\b,\y+.5);
+\fill[plum] (\b,\y) rectangle (\c,\y+.5);
+\fill[navy] (\c,\y) rectangle (100,\y+.5);}
+\end{tikzpicture}
+\src{圖 4　由左至右為淺藍 Conv 1、藍 Conv 2、紫 Dense、深藍分類層。兩條各為 100\%。}
+Dense 占約 94.2\% 的槽數，Conv 2 占約 73.5\% 的乘加。若目的是減少模型大小，先調 Dense 寬度最直接。若目的是減少運算，可優先檢查第二層卷積。理論 MAC 排除偏置、啟動函數、池化、補齊與資料搬移，不能直接代替牆鐘時間。
+\partpage{模型運算}{2.1\quad 記憶體配置與呼叫介面}
+\sub{以輸出通道為連續維度}
+單一影像的中間張量用 HWC 排列。空間位置 $(r,c)$ 的第 $q$ 個通道位移為 $4((rW+c)C+q)$ bytes。卷積核把 $K^2C_\mathrm{in}$ 個輸入整理為 fan，權重的每列放連續輸出通道。偏置使用最後一列。這讓相同的輸入可以同時乘上四個輸出的權重。
+\begin{center}
+\begin{tikzpicture}[x=1.28cm,y=.8cm]
+\foreach \j in {0,...,7}{\node at (\j,1){$o_{\j}$};}
+\foreach \i/\name in {0/$x_0$,1/$x_1$,2/$x_2$,3/bias}{
+\node[left] at (-.7,-\i){\name};
+\foreach \j in {0,...,7}{
+\fill[ice] (\j-.47,-\i-.44) rectangle (\j+.47,-\i+.44);
+\node at (\j,-\i){$w_{\i\j}$};}}
+\draw[sky,very thick](-.49,.46) rectangle (3.49,-.46);
+\draw[plum,very thick](3.51,.46) rectangle (7.49,-.46);
+\node[sky] at (1.5,-4){XMM\,0};\node[plum] at (5.5,-4){XMM\,1};
+\end{tikzpicture}
+\end{center}
+\src{圖 5　示意 fan = 3、八個輸出的排列。藍框和紫框各含四個 FP32。}
+\sub{容量與正確性}
+32 位元指標指向預留的工作區。單層池化前元素上限 16,384，累積工作區以 65,536 個元素為界，參數上限 400,000 槽。輸出邊長大於 1 時另檢查 fan 不超過 512。這些是目前實作的界線。模型只能先卷積後全連接，沒有分支合併或殘差連接。
+\sub{跨語言約定}
+組語入口使用平坦記憶體模型。C 端以 cdecl 呼叫模型，傳遞陣列指標與標量；堆疊上的參數位移必須計入已保存的暫存器。Win32 匯入的系統函式使用各自的呼叫約定。Irvine32 的 WriteString 從 EDX 取得字串位址，在主控台輸出訓練訊息。GUI 繪圖採用 GDI。
+\partpage{模型運算}{2.2\quad 由內積到卷積與池化}
+對每個輸出通道 $o$，核心依輸入小區塊的原方向做互相關。深度學習中慣稱卷積，實作並未將權重旋轉 180 度。
+\eqbox{z_{ijo}=b_o+\sum_{u,v,c} X_{i+u,j+v,c}W_{uvco},\qquad a_{ijo}=\max(0,z_{ijo})}
+\sub{可手算的例子}
+\[
+ \underbrace{\begin{bmatrix}1&0&1\\1&1&0\\0&1&0\end{bmatrix}}_{\text{patch}}
+ \quad\odot\quad
+ \underbrace{\begin{bmatrix}1&0&-1\\1&0&-1\\1&0&-1\end{bmatrix}}_{\text{filter}}
+ \quad\xrightarrow{\;\sum\;}\quad 1
+\]
+左列加總為 2、右列加總為 1，差為 1。若偏置為 $-0.2$，經 ReLU 後為 0.8。實際係數從訓練學得，本例只為說明算術。
+\sub{最大與平均池化如何回傳梯度}
+\[
+ \begin{bmatrix}0.8&0.2\\0.4&0.6\end{bmatrix}
+ \longrightarrow
+ \begin{cases}
+ 0.8 & \text{Max}\\
+ 0.5 & \text{Mean}
+ \end{cases}
+ \qquad
+ \frac{\partial L}{\partial a}=
+ \begin{cases}
+ \left[\begin{smallmatrix}g&0\\0&0\end{smallmatrix}\right]&\text{Max}\\
+ \left[\begin{smallmatrix}g/4&g/4\\g/4&g/4\end{smallmatrix}\right]&\text{Mean}
+ \end{cases}
+\]
+其中 $g$ 是上一個運算傳回的梯度。最大池化需記錄勝出位置，平均池化則將誤差均分。融合計算雖然可以縮短前向資料流，訓練仍需要保留反向依賴。
+\sub{可觀察的結果}
+Monitor 的第二層只顯示某個輸入通道的 3×3 權重切片。要重建同一張輸出特徵圖，必須加總全部 16 個輸入通道的貢獻，最後再加入一次偏置、套用啟動與池化。以單張切片直接解讀整個輸出，容易誤判某一個權重的作用。
+\src{原始碼　studio32.asm 的 walkLayers，engine.asm 的 \_poolBlock 與 \_unpoolBlock。}
+\partpage{模型運算}{2.3\quad 損失、反向傳播與參數更新}
+\resizebox{\linewidth}{!}{\trainflow}
+\src{圖 6　同一輪只在開始時打亂索引。每批完成梯度合併後才更新一次。}
+\sub{避免指數溢位}
+令輸出分數為 $z_i$，$m=\max_i z_i$。分子分母同除 $e^m$ 不會改變機率，且每次送入指數函數的值皆不大於零。
+\eqbox{p_i=\frac{\exp(z_i-m)}{\sum_j\exp(z_j-m)},\quad L=-\sum_i t_i\ln p_i,\quad \partial L/\partial z_i=p_i-t_i}
+未平滑時 $t$ 為 one-hot。啟用平滑後 $t_i=(1-\epsilon)y_i+\epsilon/10$。介面仍回報原標籤的 $-\ln p_y$，所以畫面損失和使用平滑的梯度目標有差別。
+\sub{一個全連接層的梯度}
+以列向量相乘的矩陣慣例寫成 $Z=XW+b$，$G=\partial L/\partial Z$。則 $\partial L/\partial W=X^\top G$、$\partial L/\partial X=GW^\top$、$\partial L/\partial b=\sum_{\text{batch}}G$。卷積核跨位置共用，權重梯度還需對空間位置相加。重疊區域傳回輸入的貢獻必須累加。
+\sub{SGD、Momentum 與 Adam}
+令 $g$ 為批次平均，先逐元素裁剪再加入耦合 L2 項 $\lambda w$。SGD 直接沿負梯度更新。Momentum 以過往梯度建立平滑方向。Adam 保留一階與二階移動平均，並根據更新次數做偏差校正 [2]。
+\[
+m_t=.9m_{t-1}+.1g_t,\quad v_t=.999v_{t-1}+.001g_t^2,\qquad
+w_t=w_{t-1}-\eta_t\frac{\widehat m_t}{\sqrt{\widehat v_t}+10^{-8}}
+\]
+更新器以 SQRTPS、DIVPS、SUBPS 同時完成四個參數的運算。L2 先加入梯度，與解耦權重衰減的 AdamW 有別。
+\partpage{模型運算}{2.4\quad 資料增強與訓練穩定性}
+\sub{四種輸入模式}
+Off 將原始像素轉成浮點值。Shift 將圖案小幅平移。Affine 引入旋轉、縮放、平移和剪切。Rich 再加入正弦形變與水平鄰域的筆畫變化。形變後的取樣位置往往落在像素之間，雙線性插值使用四個鄰點及小數距離 $\alpha,\beta$。
+\eqbox{I=(1-\beta)[(1-\alpha)I_{00}+\alpha I_{10}]+\beta[(1-\alpha)I_{01}+\alpha I_{11}]}
+\sub{初始化與啟動函數}
+He 型尺度依 fan-in 調整，Xavier 同時考量輸入與輸出。均勻與常態兩種分布都可選。常態取樣使用對數、平方根和三角函數。介面選擇共用於所有隱藏層，最終分類層獨立使用 Softmax。
+\begin{center}\begin{tabular}{@{}lll@{}}
+\toprule 方法 & 函數或特性 & 工程重點\\\midrule
+ReLU & $\max(x,0)$ & 非負輸出，利於部分整數路徑\\
+Leaky & 負側固定斜率 & 保留負側訊號\\
+PReLU & 負側斜率可學習 & 每通道額外參數與梯度\\
+ELU & 負側使用指數 & 指數近似誤差\\
+GELU 近似 & $x\,\sigma(1.702x)$ & 不等同精確常態 CDF\\
+SiLU & $x\,\sigma(x)$ & 需要函數及其導數\\\bottomrule
+\end{tabular}\end{center}
+\sub{餘弦排程與正則化}
+Pro 使用初始步長 $0.001$。進度 $p$ 由已完成的樣本數對總訓練量換算。學習率依 $0.001[0.55+0.45\cos(\pi p)]$ 衰減，在尾端接近 $0.0001$。另可使用固定、階梯、指數、暖身餘弦與驗證停滯降速。
+Pro 隱藏全連接層使用 10\% dropout，訓練時隨機抑制單元。關閉增強或 dropout 會改變亂數消耗順序，所以控制單一設定並不保證每張影像取得相同的隨機擾動。
+\partpage{系統實作}{3.1\quad 向量化、工作執行緒與同步}
+\sub{SSE 平行累加與輸出通道配置}
+32 位元描述程式的執行模式與位址寬度。XMM 可以保存四個 FP32；在可用的 AVX 路徑，YMM 可保存八個。純量路徑也使用 XMM，但 MULSS 只運算低位的一個 FP32。這個差異決定了對照實驗的設計。
+\begin{center}
+\begin{tikzpicture}[x=1.4cm,y=1cm]
+\foreach \y/\name/\n in {2/Scalar/1,1/SSE/4,0/AVX/8}{
+\node[anchor=east] at (-.55,\y){\name};
+\foreach \j in {0,...,7}{
+\ifnum\j<\n\relax\fill[sky!18] (\j-.47,\y-.32) rectangle (\j+.47,\y+.32);\node at (\j,\y){$xw_{\j}$};\else\draw[ice] (\j-.47,\y-.32) rectangle (\j+.47,\y+.32);\fi}}
+\end{tikzpicture}
+\end{center}
+\src{圖 7　邏輯運算寬度。Apple M5 的 Wine 測試環境沒有實測 AVX。}
+\sub{向量與執行緒的分工}
+\begin{center}
+\begin{tikzpicture}[>=Stealth, font=\small]
+\node (b) at (0,0){Batch 64};
+\node (g) at (8,0){梯度合併};
+\node (u) at (12,0){一次更新};
+\foreach \i in {0,...,3}{
+\node[fill=ice,minimum width=3.6cm,minimum height=.65cm] (w\i) at (4,1.38-.92*\i){Worker \i\quad 16 images};
+\draw[->,sky](b)--(w\i.west);\draw[->,sky](w\i.east)--(g);}
+\draw[->,sky](g)--(u);
+\end{tikzpicture}
+\end{center}
+\src{圖 8　完整批次的分工。最後一批依剩餘張數切分。}
+每個工作者擁有私有啟動值、誤差、亂數及梯度緩衝區。主線程透過事件啟動其他工作者，等待完成後按固定順序加總梯度。這避免每個乘加都競爭同一個寫入位置。但改變工作者數目會改變浮點加總順序、分配到的亂數串流與同步成本。
+\partpage{系統實作}{3.2\quad 融合與動態量化}
+\sub{減少重讀的代價}
+分離路徑先算卷積，再讀出啟動和池化。融合路徑則在具池化的前向卷積內，依當前座標處理啟動值和區塊歸約。位置索引和導數仍是反傳的必要資料。沒有池化的層沿用一般路徑。融合能否縮短時間，必須把推論與訓練分別量測。
+\begin{center}\begin{tikzpicture}[>=Stealth,font=\small]
+\foreach \x/\n in {0/FP32 權重,4/逐輸出通道量化,8/INT8 內積,12/還原 FP32}{
+\node[fill=ice,minimum width=3.0cm,minimum height=.9cm] at (\x,0){\n};}
+\foreach \x in {0,4,8}{\draw[->,sky,thick](\x+1.5,0)--(\x+2.5,0);}
+\node[fill=plum!10,minimum width=3.4cm] (a) at (8,-1.6){每層動態量化的輸入};
+\draw[->,plum](a)--(8,-.45);
+\node at (12,-1.6){偏置、啟動與池化};
+\draw[->,sky](12,-.45)--(12,-1.2);
+\end{tikzpicture}\end{center}
+\src{圖 9　量化後的乘加仍以 INT32 累積，輸出保留浮點處理。}
+\eqbox{s_o=\max_i|w_{io}|/127,\quad q_{io}=\mathrm{round}(w_{io}/s_o),\quad y_o\approx b_o+s_xs_o\sum_i q_{x,i}q_{io}}
+上式描述非零尺度情形。每個輸出通道有自己的權重尺度，輸入尺度由當前層的啟動值決定。權重快取在切換模型、回放輪次或更新時失效。打包時間不列入穩態 benchmark。
+\sub{整數點積的指令選擇}
+一般有號輸入可先延伸至 16 位，再利用 PMADDWD。若輸入非負、具 SSSE3、輸出寬度是 8 的倍數且 fan 為偶數，特定路徑可用 PMADDUBSW 進行無號與有號乘加，再展寬累積。當兩個乘數的絕對值都不超過 127 時，兩項乘積之和上界 $2(127)^2=32,258$，低於有號 16 位元上限。不能任意把輸入擴成 255 而維持此論證。
+\partpage{系統實作}{3.3\quad 原生介面、回放與電子音效}
+\sub{模型草稿與執行狀態}
+編輯器以草稿保存設定與層序。變更時暫時切換設定呼叫 \_layout，再還原作用中的布局與量化狀態。最多保留二十個版本。套用時才初始化權重。GUI 把訓練分成多次計時器事件，在批次間保留處理視窗訊息的機會。
+\sub{訓練曲線與權重快照的解析度不同}
+每輪約 50 個圖表記錄點，使用該輪到當下的累計 CE 與命中率。每輪末才寫入完整權重，加上第零輪形成九份研究快照。點圖表時先映射至最近的保存輪次。快照足以回放推論，沒有保存跨行程延續優化器所需的完整狀態。
+\sub{原創回饋音}
+系統啟動時合成 11 種單聲道 16 位元 PCM 音效，取樣率 22,050 Hz。按 M 或點選頂部 Sound on 可靜音。靜音在本次程式內有效。滑動和一般點擊有最短間隔，避免連續觸發。Lab 測速前停止既有音訊，評估中暫停發聲。無音訊裝置時仍可操作。
+\begin{center}\begin{tabular}{@{}lrlr@{}}\toprule
+事件 & ms & 事件 & ms\\\midrule
+一般點擊 &32& 換頁 &107\\
+調值 &47& 手寫放開 &87\\
+展開細節 &107& 開始或繼續 &215\\
+暫停 &112& 取消 &144\\
+無效設定 &174& 訓練或評估完成 &305\\
+輪次切換 &74&&\\\bottomrule
+\end{tabular}\end{center}
+依包絡線衰減的掃頻、相位調變、短噪聲與延遲泛音構成不同提示。音訊緩衝區保留至程式結束，以便 WinMM 非同步讀取。未引用遊戲音檔。程式檢查 WAV 結構與播放呼叫，現場仍須試聽音量。
+\src{來源　src/ui/audio.h、src/gui.c、src/core/session.h、tests/gui.inc。}
+\input{results}
+\input{end}
+\input{walk}
+\end{document}
+\end{document}

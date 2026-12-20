@@ -1,0 +1,688 @@
+\clearpage\markboth{附錄 A　操作介面與程式對照　Dataset}{}\phantomsection
+\addcontentsline{toc}{section}{附錄 A　Dataset}
+{\sffamily\bfseries\large A.1\quad 訓練集的分層抽樣\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/trainset.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad Ctrl+1 $\rightarrow$ Train 60,000。選取標籤為 7 的樣本。\par
+{\sffamily\bfseries 結果}\quad 每欄是一個標籤，標題旁是該類總張數。10 欄各抽 9 張共 90 張，這是分層展示，並不代表各類一樣多。每張 28$\times$28 灰階圖在專案中是 784 個連續位元組，不含 IDX 檔頭。訓練圖像本體 47,040,000 bytes，標籤另存。\par
+{\sffamily\bfseries 程式實作}\quad C 的 readSplit 讀取原始陣列並檢查標籤。MASM 訓練時以 MOVZX 零擴充標籤，IMUL 乘 784 找影像位移，再加上陣列基址。\par
+\src{程式節錄　\texttt{src/asm/studio32.asm}　835--844 行}
+\begin{lstlisting}[firstnumber=835]
+ .while ebx<[esi+WE]
+  mov eax,indices[ebx*4]
+  movzx ecx,_labels[eax]
+  mov target0,ecx
+  imul eax,784
+  add eax,OFFSET _images
+  lea edx,[esi+WR]
+  lea edi,[esi+WA]
+  ccall _transform,edi,eax,_cfg[72],edx,0
+  ccall _forwardNet,esi,1
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Dataset}{}\phantomsection
+{\sffamily\bfseries\large A.2\quad 類別抽樣與訓練索引洗牌\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/dataset.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad 按 Test 10,000，再按 Shuffle all 或 R。點 7 的欄名，只重抽這一欄。Tab 定位、方向鍵移動、Enter 選圖。\par
+{\sffamily\bfseries 結果}\quad 測試集只用來評估。這欄的 1,028 是所有真值為 7 的測試圖數量。畫面抽樣同欄一次不重複，多次重抽仍可能重遇。\par
+{\sffamily\bfseries 程式實作}\quad 畫面索引及局部 Fisher--Yates 在 src/ui/explorer.h 的 resample。訓練有獨立的 \_batchNet 洗牌，用 DIV 的餘數選索引，再用 MOV 交換。\par
+\src{程式節錄　\texttt{src/asm/studio32.asm}　976--986 行}
+\begin{lstlisting}[firstnumber=976]
+  xor esi,esi
+  .repeat
+   mov indices[esi*4],esi
+   inc esi
+  .until esi==ebx
+  .repeat
+   lea edx,shState
+   call random32
+   xor edx,edx
+   div esi
+   dec esi
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Dataset}{}\phantomsection
+{\sffamily\bfseries\large A.3\quad 測試影像與標籤索引\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/picked.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad 點 7 欄第一張，自動進 Monitor。看左上來源、右側預測與底部曲線。\par
+{\sffamily\bfseries 結果}\quad 這次抽到 Test \#7523，真值 7，研究模型給 7 約 99.99\%。這是單張 Softmax 分數。換成其他索引時，先念真值再看輸出。\par
+{\sffamily\bfseries 程式實作}\quad 標準無位移路徑用 MOVD 一次讀 4 個位元組。PUNPCKLBW 和 PUNPCKLWD 配零展寬，CVTDQ2PS 轉四個浮點數，DIVPS 除以 255，MOVUPS 寫回。\par
+\src{程式節錄　\texttt{src/asm/augment.asm}　81--91 行}
+\begin{lstlisting}[firstnumber=81]
+ .if !eax && !DWORD PTR [ebp+24]
+  xor ecx,ecx
+  xorps xmm2,xmm2
+  movss xmm1,whiteF
+  shufps xmm1,xmm1,0
+  .repeat
+   movd xmm0,DWORD PTR [esi+ecx]
+   punpcklbw xmm0,xmm2
+   punpcklwd xmm0,xmm2
+   cvtdq2ps xmm0,xmm0
+   divps xmm0,xmm1
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Model}{}\phantomsection
+\addcontentsline{toc}{section}{附錄 A　Model}
+{\sffamily\bfseries\large A.4\quad 網路拓撲與張量尺寸\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/model.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad Ctrl+2 $\rightarrow$ Load study。點第一組 Conv。看左下 Layer transform 和右下模型成本。\par
+{\sffamily\bfseries 結果}\quad 藍色是卷積，紅框示意濾波視窗，紫色是 Dense。28$\times$28$\times$1 $\rightarrow$ 26$\times$26$\times$16 $\rightarrow$ 13$\times$13$\times$16 $\rightarrow$ 11$\times$11$\times$32 $\rightarrow$ 5$\times$5$\times$32 $\rightarrow$ 800 $\rightarrow$ 128 $\rightarrow$ 10。無補邊、步幅 1，卷積邊長 n$-$k+1，2$\times$2 池化向下取整。圖的厚度是示意，圖下標的是實際形狀。\par
+{\sffamily\bfseries 程式實作}\quad \_layout 先用 SUB、INC 計卷積大小，SHR 右移一位做整數除二，再用 IMUL 計算特徵量。暫存草稿的 C 端呼叫此段 MASM，畫圖由 Win32 GDI 完成。\par
+\src{程式節錄　\texttt{src/asm/studio32.asm}　166--176 行}
+\begin{lstlisting}[firstnumber=166]
+   .if edx
+    shr ecx,1
+   .endif
+   test ecx,ecx
+   jz rejectLayout
+   mov width0,ecx
+   mov ecx,[edi+OW]
+   imul ecx,ecx
+   imul ecx,esi
+   cmp ecx,16384
+   ja rejectLayout
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Model}{}\phantomsection
+{\sffamily\bfseries\large A.5\quad 通道數與運算量估計\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/width.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad Output channels 按右箭頭把 16 改成 24，觀察後一層的輸入成本。按 Undo。\par
+{\sffamily\bfseries 結果}\quad 原模型每張 758,592 MAC。第一層 26$^2$$\times$16$\times$9，第二層 11$^2$$\times$32$\times$144，Dense 800$\times$128，輸出 128$\times$10。一次 MAC 是一乘一加，未計偏置、池化、啟動函數。原模型 108,876 槽 $\times$ 4 bytes = 435,504 bytes，約 425.3 KiB。輸出有 12 個儲存槽寬度，其中 2 個供對齊。\par
+{\sffamily\bfseries 程式實作}\quad \_layout 以 fan 加一包含 bias，乘輸出寬度，再累計到 \_total。MAC 由 src/ui/network\_graph.h 的 graphMACs 根據形狀估算，並非 CPU 硬體計數器。\par
+\src{程式節錄　\texttt{src/asm/studio32.asm}　190--201 行}
+\begin{lstlisting}[firstnumber=190]
+    jmp rejectLayout
+   .endif
+   mov channels,esi
+   mov [edi+FAN],eax
+   inc eax
+   imul eax,esi
+   mov edx,_total
+   mov [edi+BASE0],edx
+   add eax,edx
+   mov [edi+ALPH],eax
+   .if _cfg[28]==2 && ebx<lastSpec
+    add eax,esi
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Model}{}\phantomsection
+{\sffamily\bfseries\large A.6\quad 層序限制與復原機制\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/invalid.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad 把第一層拖到第二層位置，使 32 通道層移到最前。按 Ctrl+Z 復原。Esc 取消拖曳，Ctrl+Y 重做。\par
+{\sffamily\bfseries 結果}\quad 26$\times$26$\times$32 = 21,632，超過此引擎單層 16,384 個值的限制。雖然池化後會變小，仍要先容納池化前的輸出。這是實作容量，並非 CNN 理論上不能有 32 通道。\par
+{\sffamily\bfseries 程式實作}\quad IMUL 算元素數，CMP 與 JA 做無號上限檢查。驗證失敗時套用和訓練停用，原權重保留。參數容量另有 400,000 槽上限。\par
+\src{程式節錄　\texttt{src/asm/studio32.asm}　169--179 行}
+\begin{lstlisting}[firstnumber=169]
+   test ecx,ecx
+   jz rejectLayout
+   mov width0,ecx
+   mov ecx,[edi+OW]
+   imul ecx,ecx
+   imul ecx,esi
+   cmp ecx,16384
+   ja rejectLayout
+   push eax
+   mov eax,cursor0
+   add eax,784*4
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Model}{}\phantomsection
+{\sffamily\bfseries\large A.7\quad 深層網路的表格編輯\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/table.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad Table 切每頁七層的表格，3D view 切回每頁三層。+ Conv、+ Dense、Up、Down、Delete 修改草稿。Prev、Next 翻頁。\par
+{\sffamily\bfseries 結果}\quad 同類層可拖曳，Shift 加上下鍵可跨頁調序。方向鍵選層，Enter 進欄位。Conv 可選 1、3、5 邊長和 None、Mean、Max。Dense 改 Units。Activation 和 Init 套用所有隱藏層。每層短線表示槽數占比。\par
+{\sffamily\bfseries 程式實作}\quad 此模型最大的一層是 801$\times$128 = 102,528 槽。資料以輸出通道連續排列。\_linear4 把同一輸入廣播給四個輸出。表格點擊和排序由 C 處理。\par
+\src{程式節錄　\texttt{src/asm/engine.asm}　46--54 行}
+\begin{lstlisting}[firstnumber=46]
+pairTap:
+    movss xmm1,DWORD PTR [esi]
+    movss xmm2,DWORD PTR [esi+4]
+    shufps xmm1,xmm1,0
+    shufps xmm2,xmm2,0
+    mulps xmm1,[edi]
+    mulps xmm2,[edi+eax]
+    addps xmm0,xmm1
+    addps xmm3,xmm2
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Model}{}\phantomsection
+{\sffamily\bfseries\large A.8\quad 訓練參數配置\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/settings.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad 切回 3D view $\rightarrow$ Training。上下選列、左右切換、滾輪或拖動刻度。檢查底部的資料切分。\par
+{\sffamily\bfseries 結果}\quad Optimizer 可用 SGD、Momentum 或 Adam。Initial LR 是初始步長。排程包括固定、階梯、指數、餘弦、暖身餘弦與 Plateau。Batch 是每次更新使用的張數，Epochs 是完整走訪次數。Early stop 或 Plateau 會切成 55,000 訓練與 5,000 驗證。CPU workers 是執行緒數，SIMD 是向量算術路徑。\par
+{\sffamily\bfseries 程式實作}\quad CPUID 檢查 CPU 能力，XGETBV 確認系統支援保存向量狀態。Auto 不保證走 AVX。\_startPool 用 CreateThread 建立工作執行緒，\_batchNet 分配不同區間。\par
+\src{程式節錄　\texttt{src/asm/engine.asm}　7--17 行}
+\begin{lstlisting}[firstnumber=7]
+    cpuid
+    mov eax,ecx
+    shr eax,9
+    and eax,1
+    push eax
+    and ecx,18000000h
+    cmp ecx,18000000h
+    jne capsDone
+    xor ecx,ecx
+    xgetbv
+    and eax,6
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Model}{}\phantomsection
+{\sffamily\bfseries\large A.9\quad 資料增強與正則化參數\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/reg.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad Regularization $\rightarrow$ Augmentation 切 Rich，比較 Source 和 Augmented。按 Discard 回到載入的權重。\par
+{\sffamily\bfseries 結果}\quad 增強可選 Off、Shift、Affine、Rich，預覽固定亂數種子。Dense dropout 訓練時隨機捨棄部分隱藏單元。L2 penalty 在梯度中加入 $\lambda$w。Smoothing 把目標改為 (1$-$$\epsilon$)y+$\epsilon$/10。Grad clip 逐元素限幅。無隱藏 Dense 時 dropout 停用。\par
+{\sffamily\bfseries 程式實作}\quad \_update4 先乘批次倒數，再 MINPS、MAXPS 限幅，最後加上 L2。engine.asm 的 \_targetDelta 以 SUBSS 形成 p$-$目標。augment.asm 中 FSINCOS 與 bilinear 用於幾何變換。\par
+\src{程式節錄　\texttt{src/asm/engine.asm}　205--216 行}
+\begin{lstlisting}[firstnumber=205]
+    movaps xmm0,[esi]
+    broadcast xmm1,0
+    mulps xmm0,xmm1
+    broadcast xmm1,40
+    minps xmm0,xmm1
+    xorps xmm2,xmm2
+    subps xmm2,xmm1
+    maxps xmm0,xmm2
+    movaps xmm7,[edi]
+    broadcast xmm1,36
+    mulps xmm1,xmm7
+    addps xmm0,xmm1
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Model}{}\phantomsection
+{\sffamily\bfseries\large A.10\quad Tiny 單輪訓練設定\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/tiny.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad Tiny $\rightarrow$ Training $\rightarrow$ Epochs 選 1。確認 Early stop 為 Off、底部 60,000 training，按 Apply + train。\par
+{\sffamily\bfseries 結果}\quad Tiny 是 4 通道卷積、平均池化、分類輸出，共 8,164 槽。SGD，初始 LR 0.030，Batch 50，六萬張共 1,200 次更新。預設種子 318。Apply model 只初始化。Train new 會從頭開始，完成後會取代該目錄中的自訂存檔。\par
+{\sffamily\bfseries 程式實作}\quad random32 用 SHL、SHR、XOR 更新種子。\_resetNet 執行初始化。He、Xavier 控制尺度，U 與 N 指均勻和常態分布。Load study 才會讀回已訓練研究權重。\par
+\src{程式節錄　\texttt{src/asm/studio32.asm}　87--97 行}
+\begin{lstlisting}[firstnumber=87]
+random32 PROC
+ mov eax,[edx]
+ mov ecx,eax
+ shl ecx,13
+ xor eax,ecx
+ mov ecx,eax
+ shr ecx,17
+ xor eax,ecx
+ mov ecx,eax
+ shl ecx,5
+ xor eax,ecx
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Model}{}\phantomsection
+{\sffamily\bfseries\large A.11\quad 暫停與繼續訓練的狀態\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/pause.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad 開始後按 Pause，觀察 Resume 和 Cancel。Resume 保留本次進度，Cancel 中止。要單步試驗時先暫停，再進 Lab。\par
+{\sffamily\bfseries 結果}\quad 訓練中權重會持續改變。圖表每輪最多記 50 點，資料點為該輪截至當下的累計平均。截圖按暫停很早，可能尚未達第一個記錄點。關閉視窗後無法延續同一優化器狀態。\par
+{\sffamily\bfseries 程式實作}\quad \_timedBatch 用 \_stamp 前後包住 \_batchNet。\_stamp 呼叫 QueryPerformanceCounter，FILD 與 FDIV 換成秒。暫停由 C 的 Win32 計時器流程控制。\par
+\src{程式節錄　\texttt{src/asm/controller.asm}　61--71 行}
+\begin{lstlisting}[firstnumber=61]
+_stamp PROC
+ sub esp,8
+ push esp
+ call _QueryPerformanceCounter@4
+ fild QWORD PTR [esp]
+ fild freq0
+ fdivp st(1),st(0)
+ add esp,8
+ ret
+_stamp ENDP
+_timedBatch PROC
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Model}{}\phantomsection
+{\sffamily\bfseries\large A.12\quad Tiny 第一輪訓練結果\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/trained.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad 按 Resume，等待 Saved custom。用 Model $\rightarrow$ Load custom 可重載，後續測試使用 Load study。\par
+{\sffamily\bfseries 結果}\quad Tiny 實測 CE 0.458793，訓練命中率 86.967\%。本次 GUI 測試副本的 CSV 訓練計時約 1.44 秒。單張 7 的分數約 96.29\%。這些都不能當作整份測試集的命中率。\par
+{\sffamily\bfseries 程式實作}\quad \_part 取正確類別的機率，用 MAXSS 設下限避免 log(0)，FLDLN2 和 FYL2X 算自然對數，FSUB 累加負對數，然後呼叫 \_backwardNet。顯示的 CE 使用原始標籤。\par
+\src{程式節錄　\texttt{src/asm/studio32.asm}　852--862 行}
+\begin{lstlisting}[firstnumber=852]
+  movss xmm0,DWORD PTR [eax+ecx*4]
+  maxss xmm0,minP
+  push eax
+  movss DWORD PTR [esp],xmm0
+  fldln2
+  fld DWORD PTR [esp]
+  fyl2x
+  fstp DWORD PTR [esp]
+  fld QWORD PTR [esi+WC]
+  fsub DWORD PTR [esp]
+  fstp QWORD PTR [esi+WC]
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Monitor}{}\phantomsection
+\addcontentsline{toc}{section}{附錄 A　Monitor}
+{\sffamily\bfseries\large A.13\quad 手寫輸入的正規化\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/ink.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad Model $\rightarrow$ Load study $\rightarrow$ Ctrl+3。Clear 後按住滑鼠寫 7。MNIST sample 換隨機圖。鍵盤可用 Tab 選畫布、Enter 進入、方向鍵移動、按住空白畫線、Esc 離開。\par
+{\sffamily\bfseries 結果}\quad 白字黑底。畫布 280$\times$280，輸入 28$\times$28。這次用滑鼠事件畫橫線和斜線，沒有把資料集影像當手寫輸入。保持輸入不變再切換權重，才能比較訓練效果。\par
+{\sffamily\bfseries 程式實作}\quad C 處理筆刷與滑鼠，放開後交給 \_normalizeInk。CMOVB 選較長邊，CVTSI2SS 和 DIVSS 將它縮至約 20 格，保留四周空白。\par
+\src{程式節錄　\texttt{src/asm/augment.asm}　375--385 行}
+\begin{lstlisting}[firstnumber=375]
+ cmp eax,ecx
+ cmovb eax,ecx
+ inc eax
+ cvtsi2ss xmm3,eax
+ movss xmm0,fitWidth
+ divss xmm0,xmm3
+ movss xmm5,whiteF
+ mulss xmm5,xmm0
+ mulss xmm5,xmm0
+ mov esi,[ebp+8]
+ xor ebx,ebx
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Monitor}{}\phantomsection
+{\sffamily\bfseries\large A.14\quad 初始化權重與模型輸出\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/epoch0.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad 點最下方 00。記錄初始化時機率最高的類別。\par
+{\sffamily\bfseries 結果}\quad 這次判成 9，最高約 19.54\%。左側是輸入，中間每組左邊是有正負號的權重、右邊是池化後的響應，右側顯示十類機率。00 沒有已完成的訓練紀錄。\par
+{\sffamily\bfseries 程式實作}\quad \_probability 用 COMISS、CMOVA 選最大值位置，MAXSS 保留最大值。指數運算前先減最大值以防溢位。初始化不是全零，十類不必各等於 10\%。\par
+\src{程式節錄　\texttt{src/asm/engine.asm}　313--323 行}
+\begin{lstlisting}[firstnumber=313]
+argLoop:
+    movss xmm1,DWORD PTR [edx+ecx*4]
+    comiss xmm1,xmm0
+    cmova eax,ecx
+    maxss xmm0,xmm1
+    inc ecx
+    cmp ecx,10
+    jb argLoop
+    sub esp,4
+    movss DWORD PTR [esp],xmm0
+    fldz
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Monitor}{}\phantomsection
+{\sffamily\bfseries\large A.15\quad 第四輪訓練曲線及單筆預測\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/epoch4.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad 點圖表水平中點或時間軸 04。Replay 每約 0.7 秒前進一輪，播放中按 Pause 停下。\par
+{\sffamily\bfseries 結果}\quad 同一個 7 已判對，訓練 CE 0.0632，訓練準確率 98.02\%。橫軸是 epoch。CE = $-$平均 ln(p真值)，越自信地猜錯，懲罰越重。圖表會跳到最接近的已存輪次。\par
+{\sffamily\bfseries 程式實作}\quad src/core/session.h 的 showFrame 載入 .frames 並使舊 Lab 測量失效。\_classifyNet 重新跑前向。Softmax 用 FLDL2E、FRNDINT、F2XM1 和 FSCALE 組合指數，再除總和。\par
+\src{程式節錄　\texttt{src/asm/engine.asm}　329--340 行}
+\begin{lstlisting}[firstnumber=329]
+    fmulp st(1),st(0)
+    fld st(0)
+    frndint
+    fxch st(1)
+    fsub st(0),st(1)
+    f2xm1
+    fld1
+    faddp st(1),st(0)
+    fscale
+    fstp st(1)
+    fst DWORD PTR [edx+ecx*4]
+    faddp st(1),st(0)
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Monitor}{}\phantomsection
+{\sffamily\bfseries\large A.16\quad 第八輪輸出與推論模式\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/epoch8.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad 點 08。工具列第一格可循環 Standard、Deskew、TTA x3。講解後切回 Standard。\par
+{\sffamily\bfseries 結果}\quad CE 0.0387，訓練準確率 98.78\%，手寫 7 顯示 100.00\% 是四捨五入。Deskew 用影像矩校正傾斜。TTA 取水平偏移 $-$1、+1、0 三次推論的十類機率平均，畫面特徵來自最後一次原位推論。\par
+{\sffamily\bfseries 程式實作}\quad \_classifyNet 呼叫 \_transform 和 \_forwardNet。TTA 分支對每類用 DIVSS 除三、ADDSS 加入 votes，最後逐一比較。重複工作會增加延遲。\par
+\src{程式節錄　\texttt{src/asm/studio32.asm}　888--899 行}
+\begin{lstlisting}[firstnumber=888]
+  ccall _forwardNet,OFFSET _preview,0
+  xor ecx,ecx
+  .repeat
+   movss xmm0,DWORD PTR [edi+ecx*4]
+   divss xmm0,threeF
+   addss xmm0,votes[ecx*4]
+   movss votes[ecx*4],xmm0
+   inc ecx
+  .until ecx==10
+  .break .if !ebx
+  .if ebx==1
+   xor ebx,ebx
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Monitor}{}\phantomsection
+{\sffamily\bfseries\large A.17\quad 單通道權重及特徵圖\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/zoom.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad 點 3$\times$3 卷積核或右側特徵圖。Tab 切換格網，方向鍵選格。Bias 選偏置，Next out 換通道，Gradient 進 Lab，Back 或 Esc 返回。\par
+{\sffamily\bfseries 結果}\quad K0 是輸出通道 0，b 是加到該通道的偏置。紅負藍正，總覽色階約 $\pm$1.6。每個輸出是輸入小區域與權重逐項相乘求和加 b，再做非線性與池化。不同輸入通道共享同一個輸出偏置。\par
+{\sffamily\bfseries 程式實作}\quad \_linear4 將單一輸入用 SHUFPS 廣播到 XMM 四格，MULPS 和 ADDPS 累加四個輸出。此段是可切換的向量路徑，融合路徑另見 fusion.asm。\par
+\src{程式節錄　\texttt{src/asm/engine.asm}　47--54 行}
+\begin{lstlisting}[firstnumber=47]
+    movss xmm1,DWORD PTR [esi]
+    movss xmm2,DWORD PTR [esi+4]
+    shufps xmm1,xmm1,0
+    shufps xmm2,xmm2,0
+    mulps xmm1,[edi]
+    mulps xmm2,[edi+eax]
+    addps xmm0,xmm1
+    addps xmm3,xmm2
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Monitor}{}\phantomsection
+{\sffamily\bfseries\large A.18\quad 同層輸出通道比較\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/compare.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad 回總覽點 Compare 或 Ctrl+5。Layer 換隱藏層，Out 每次換四個輸出，Input ch 切輸入切片。Dense 的 Inputs 每次換 25 個權重。Back 返回。\par
+{\sffamily\bfseries 結果}\quad 四組是同一層、同一張圖的不同輸出。第一層只有一個輸入通道。第二層單一輸出要彙整 16 個輸入通道，即 3$\times$3$\times$16 = 144 個係數加偏置。Max pool 每區取最大值，Mean pool 取平均。\par
+{\sffamily\bfseries 程式實作}\quad fusion.asm 的巨集以 MAXPS 取最大值，或 ADDPS 加總後乘 0.25。CMP 類比較及遮罩可保留最大值的位置，供反向傳播使用。\par
+\src{程式節錄　\texttt{src/asm/fusion.asm}　91--101 行}
+\begin{lstlisting}[firstnumber=91]
+ .if DWORD PTR [ebp+12]
+  movups [edx+ecx],xmm2
+ .endif
+ jmp next4
+avg4:
+ .if tileId
+  movups xmm1,[edi+ecx]
+  addps xmm0,xmm1
+  .if tileId==3
+   mulps xmm0,XMMWORD PTR quarter4
+  .endif
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Monitor}{}\phantomsection
+{\sffamily\bfseries\large A.19\quad 色階、排序與運算精度\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/quant.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad 切 Scale 4、Ranked、INT8。Fused／Separate 切換算子路徑。講完切回 FP32、Auto scale、Digit 0--9，保留 Fused。\par
+{\sffamily\bfseries 結果}\quad Auto scale 依各圖峰值調亮度，適合看形狀。Scale 4 固定分母，適合跨輪比較強弱。Ranked 依分數排序。INT8 是量化推論預覽，訓練保持 FP32。融合將相鄰運算合併以減少中間讀寫。\par
+{\sffamily\bfseries 程式實作}\quad 量化每個輸出通道使用獨立權重尺度，啟動值依層動態縮放。PMADDWD 組合整數乘法與相鄰加總，PADDD 累加，CVTDQ2PS 轉回浮點。\par
+\src{程式節錄　\texttt{src/asm/studio\_int8.asm}　201--212 行}
+\begin{lstlisting}[firstnumber=201]
+ punpcklbw xmm0,xmm0
+ psraw xmm0,8
+ punpcklwd xmm0,xmm7
+ movd xmm1,DWORD PTR [esi]
+ pshufd xmm1,xmm1,0
+ pmaddwd xmm0,xmm1
+ paddd xmm3,xmm0
+ add edx,eax
+ add esi,4
+ dec ecx
+ jnz qDotLoop
+ cvtdq2ps xmm3,xmm3
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Analysis}{}\phantomsection
+\addcontentsline{toc}{section}{附錄 A　Analysis}
+{\sffamily\bfseries\large A.20\quad 訓練歷程與學習率\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/trends.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad Ctrl+4。Study charts 看四張曲線。Custom log 切個人紀錄，Study log 切回。\par
+{\sffamily\bfseries 結果}\quad 四圖依序是訓練交叉熵、訓練準確率、學習率、累計訓練秒數，橫軸都是輪次。第八輪 LR 為 0.0001，累計約 51.25 秒，排除評估時間。各圖的縱軸獨立。\par
+{\sffamily\bfseries 程式實作}\quad C 的 trends.h 從 CSV 讀取並繪圖。歷史研究由 \_runStudy 呼叫 \_timedBatch、\_recordPoint、\_recordFrame。開 Analysis 不會重訓。\par
+\src{程式節錄　\texttt{src/asm/controller.asm}　215--224 行}
+\begin{lstlisting}[firstnumber=215]
+   mov tick0,1
+   .while 1
+    ccall _timedBatch,n0
+    mov eax,_seen
+    imul eax,50
+    mov ecx,tick0
+    imul ecx,n0
+    .if final0 && eax>=ecx
+     call _recordPoint
+     inc tick0
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Analysis}{}\phantomsection
+{\sffamily\bfseries\large A.21\quad 先導實驗的驗證排名\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/ranking.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad 點 Validation ranking，再點 Pro 那列，或 Tab 選列後 Enter。\par
+{\sffamily\bfseries 結果}\quad 全部使用 6,000 張訓練、2,000 張驗證、兩輪。Pro 1,943$\div$2,000 = 97.15\%，Base 94.40\%。藍條從 90\% 起算，紫條從零開始。數值高低要連同刻度閱讀。\par
+{\sffamily\bfseries 程式實作}\quad trialConfig 設定不同試驗，\_runStudy 組織迴圈。排行榜由 C 的 validationView 篩選相同切分與輪數，再依命中數排序。\par
+\src{程式節錄　\texttt{src/asm/controller.asm}　201--210 行}
+\begin{lstlisting}[firstnumber=201]
+ .while ebx<27
+  call trialConfig
+  mov n0,6000
+  mov m0,2000
+  mov final0,0
+  .if ebx==26
+   mov n0,60000
+   mov m0,10000
+   mov final0,1
+   ccall _recordFrame,0
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Analysis}{}\phantomsection
+{\sffamily\bfseries\large A.22\quad 實驗紀錄與原始欄位\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/rows.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad 選排名後查看反白列。一般入口是 View data table，Previous／Next 每次翻 13 筆。\par
+{\sffamily\bfseries 結果}\quad Run 是設定，Split 是資料用途，Epoch 是輪次。Train CE 和 Train \% 是訓練結果，Eval \% 的分母取決於 Split。Train s 是累計訓練秒數，Eval ms 是整份評估毫秒數，Slots 包含補齊。空白或 -- 表示沒測。\par
+{\sffamily\bfseries 程式實作}\quad \_scoreNet 計算命中，\_stamp 前後相減並交給 \_recordRun。C 表格讀取紀錄。比較延遲前須將總時間換算成單張影像的平均耗時。\par
+\src{程式節錄　\texttt{src/asm/controller.asm}　242--252 行}
+\begin{lstlisting}[firstnumber=242]
+    .repeat
+     call _stamp
+     fstp evalTime
+     ccall _scoreNet,final0,m0,mode0
+     mov nh,eax
+     call _stamp
+     fsub evalTime
+     fstp evalTime
+     mov eax,ebx
+     add eax,mode0
+     ccall _recordRun,eax,n0,m0,nh,OFFSET evalTime
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Analysis}{}\phantomsection
+{\sffamily\bfseries\large A.23\quad 完整測試集評估結果\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/final.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad 表格按 Final test。看最後三列的 Eval \% 與 Eval ms。\par
+{\sffamily\bfseries 結果}\quad 同一組研究權重測 10,000 張。標準版 99.34\%，錯 66 張。Deskew 99.40\%，錯 60 張。TTA 99.39\%，錯 61 張。既有計時約 656.2、960.7、2,218.2 ms。相較標準版，Deskew 淨多答對 6 張，即 0.06 個百分點。\par
+{\sffamily\bfseries 程式實作}\quad \_scoreNet 走訪測試影像並呼叫 \_classifyNet。模式決定是否先校正或跑三次。三列共用第八輪權重，沒有多訓練三輪。\par
+\src{程式節錄　\texttt{src/asm/studio32.asm}　928--940 行}
+\begin{lstlisting}[firstnumber=928]
+  lea esi,_images[ecx]
+ .endif
+ xor ebx,ebx
+ .repeat
+  ccall _classifyNet,esi,DWORD PTR [ebp+16]
+  .if al==[edi]
+   inc ebx
+  .endif
+  inc edi
+  add esi,784
+  dec remain0
+ .until zero?
+ mov eax,ebx
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Analysis}{}\phantomsection
+{\sffamily\bfseries\large A.24\quad Tiny 訓練紀錄\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/custom.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad 按 Custom log。切 View charts 看自己剛完成的訓練。只有一輪時，每張圖只有一個點。\par
+{\sffamily\bfseries 結果}\quad 這次 Tiny 的 Train \% 為 86.97\%，Eval 是 --。關閉驗證時個人紀錄沒有每輪驗證值，可到 Lab 另跑一萬張。Test 需確定載入哪個模型。\par
+{\sffamily\bfseries 程式實作}\quad \_finishEpoch 決定是否結束。C 的 tickStudio 分開保存 custom.csv、custom.bin、custom.frames 和 custom.trace。只切 Analysis 的資料來源不會換掉 Lab 的權重。\par
+\src{程式節錄　\texttt{src/asm/controller.asm}　107--117 行}
+\begin{lstlisting}[firstnumber=107]
+ mov ecx,_cfg[76]
+ .if eax>=_cfg[44] || (ecx && ecx<=_waitN)
+  .if ecx || _cfg[48]==5
+   mov _qDirty,1
+   lea esi,_bestW
+   lea edi,_theta
+   mov ecx,_total
+   rep movsd
+  .endif
+  mov eax,1
+ .else
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Analysis}{}\phantomsection
+{\sffamily\bfseries\large A.25\quad 反向傳播的數值驗證\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/checks.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad 按 Kernel checks。先看上半部六種啟動函數，再看 SSE2 和 x87 的比較。\par
+{\sffamily\bfseries 結果}\quad 中央差分近似梯度為 [L(w+$\epsilon$)$-$L(w$-$$\epsilon$)]／(2$\epsilon$)，$\epsilon$ = 0.0002，每種抽四個權重。ReLU 最大絕對差為 0.000182。抽查與全模型證明不同。下方 Dashboard seed 42 是舊模型歷史資料。\par
+{\sffamily\bfseries 程式實作}\quad \_checkNet 在同一樣本上擾動同一權重，兩次前向求差，與反向梯度比較。\_checkPacked 比較向量與純量函數值及斜率。\par
+\src{程式節錄　\texttt{src/asm/controller.asm}　314--325 行}
+\begin{lstlisting}[firstnumber=314]
+  movss orig,xmm0
+  addss xmm0,eps0
+  movss _theta[edi*4],xmm0
+  ccall _forwardNet,OFFSET _workers,1
+  fldln2
+  fld DWORD PTR _workers[WA+esi+12]
+  fyl2x
+  fstp plusLoss
+  movss xmm0,orig
+  subss xmm0,eps0
+  movss _theta[edi*4],xmm0
+  ccall _forwardNet,OFFSET _workers,1
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Analysis}{}\phantomsection
+{\sffamily\bfseries\large A.26\quad 移植前後的配對量測\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/port.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad 按 MASM comparison。先看上方短訓練，再看下方完整八輪。\par
+{\sffamily\bfseries 結果}\quad Mixed archive 是舊混合實作，MASM v1 是第一次全組語移植，Optimized 是後續優化。Speedup = v1 時間 $\div$ 優化時間。Pro 全訓練 56.0952 $\rightarrow$ 42.2444 秒，約 1.33 倍。上表是三次中位數，下表每版一次。\par
+{\sffamily\bfseries 程式實作}\quad 這是 models/port.txt 的歷史報告。\_linear8 用 VBROADCASTSS、VMULPS、VADDPS 處理八個浮點數。它是可用路徑，這張表沒有證明當次使用 AVX。\par
+\src{程式節錄　\texttt{src/asm/engine.asm}　83--93 行}
+\begin{lstlisting}[firstnumber=83]
+    vmovups ymm0,YMMWORD PTR [edx]
+wideLoop:
+    vbroadcastss ymm1,DWORD PTR [esi]
+    vmulps ymm1,ymm1,YMMWORD PTR [edi]
+    vaddps ymm0,ymm0,ymm1
+    add edi,eax
+    add esi,4
+    dec ecx
+    jnz wideLoop
+    vmovups YMMWORD PTR [edx],ymm0
+    vzeroupper
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Analysis}{}\phantomsection
+{\sffamily\bfseries\large A.27\quad 融合與量化的四種組合\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/paths.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad 按 FP32 / INT8。比較 Separate、Fused 與兩種精度的四個組合。\par
+{\sffamily\bfseries 結果}\quad 這是歷史三次中位數。FP32 分離 72.75 $\mu$s、融合 64.30 $\mu$s，INT8 分離 90.85 $\mu$s、融合 91.51 $\mu$s。Changed 指相對分離 FP32 改變的分類數。訓練耗時與推論耗時要分開。\par
+{\sffamily\bfseries 程式實作}\quad 融合巨集用 SHUFPS、MULPS、ADDPS 在暫存器內累加，減少中間緩衝區。量化還有轉型與縮放成本。方法是否更快要看量測。\par
+\src{程式節錄　\texttt{src/asm/fusion.asm}　107--116 行}
+\begin{lstlisting}[firstnumber=107]
+skipPixel:
+ENDM
+; First layer: read the 3x3 pixels in place, skipping im2col and bias copy.
+; Preserve the two partial sums of linear4 and linearPair.
+firstTap MACRO displacement,accum
+ movss xmm2,DWORD PTR [eax+displacement]
+ shufps xmm2,xmm2,0
+ mulps xmm2,[edx]
+ addps accum,xmm2
+ add edx,ecx
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Lab}{}\phantomsection
+\addcontentsline{toc}{section}{附錄 A　Lab}
+{\sffamily\bfseries\large A.28\quad 單一權重的梯度與更新量\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/gradient.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad Ctrl+6 $\rightarrow$ Batch gradient $\rightarrow$ Preview batch。L 選層，Output 選輸出，Input ch 或 Inputs 選切片。按格子、Bias 或可用的 PReLU alpha。Monitor 放大後按 Gradient 也能直達。\par
+{\sffamily\bfseries 結果}\quad 本次第 1 層 slot 0，Before $-$0.735922，Gradient sum 0.200308 $\div$ 64 = Mean 0.0031298。LR 0.001，Adam 更新後約 $-$0.736922，Change 約 $-$0.001。圖上藍正紅負，顯示裁剪與 L2 前的平均梯度。Preview 會還原狀態。Train new + step 重設訓練，暫停中 Step batch 才延用當前狀態。Seed 控制新訓練的亂數初始值。\par
+{\sffamily\bfseries 程式實作}\quad \_targetDelta 產生輸出誤差，\_reverse4 計輸入與權重梯度，\_update4 以 MULPS、ADDPS 更新一階與二階動量，SQRTPS、DIVPS 正規化，SUBPS 扣除步長。Adam 的 Change 不等於直接拿平均梯度乘負學習率。\par
+\src{程式節錄　\texttt{src/asm/engine.asm}　237--249 行}
+\begin{lstlisting}[firstnumber=237]
+    broadcast xmm3,28
+    mulps xmm2,xmm3
+    sqrtps xmm2,xmm2
+    broadcast xmm3,32
+    addps xmm2,xmm3
+    broadcast xmm3,24
+    mulps xmm1,xmm3
+    divps xmm1,xmm2
+    movaps xmm0,xmm1
+doUpdate:
+    broadcast xmm1,4
+    mulps xmm0,xmm1
+    subps xmm7,xmm0
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Lab}{}\phantomsection
+{\sffamily\bfseries\large A.29\quad 純量與 SSE 的配對測試\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/bench.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad Scalar / SSE $\rightarrow$ Measure Scalar / SSE。訓練進行中先 Pause。每列灰色是純量，藍色是向量，短的較快。\par
+{\sffamily\bfseries 結果}\quad 五次配對的中位數。每次用 64 張圖測第一層與完整推論。第一層 52.664 $\rightarrow$ 20.572 $\mu$s；完整單張 318.450 $\rightarrow$ 79.206 $\mu$s，約 4.02 倍；一批訓練 12.113 $\rightarrow$ 7.608 ms，約 1.59 倍。第 63 號圖的第一層最大差與更新後權重最大差均為 0。這是此次環境的結果。\par
+{\sffamily\bfseries 程式實作}\quad lab\_scalar.asm 的 labLinear 用 MULSS、ADDSS 只算低位一個 FP32，對照 engine.asm 的 MULPS、ADDPS 四路。純量也使用 XMM。此實驗只換前向點積，反傳和優化器相同，關閉融合和 AVX，量測後還原。\par
+\src{程式節錄　\texttt{src/asm/lab\_scalar.asm}　13--24 行}
+\begin{lstlisting}[firstnumber=13]
+  mov ecx,[ebp+20]
+  movss xmm0,DWORD PTR [edx+ebx]
+  xorps xmm1,xmm1
+  .repeat
+   movss xmm2,DWORD PTR [esi]
+   mulss xmm2,DWORD PTR [edi]
+   addss xmm0,xmm2
+   dec ecx
+   jz labSum
+   add edi,stride0
+   movss xmm2,DWORD PTR [esi+4]
+   mulss xmm2,DWORD PTR [edi]
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Lab}{}\phantomsection
+{\sffamily\bfseries\large A.30\quad 測試集混淆矩陣\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/matrix.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad Confusion matrix $\rightarrow$ Evaluate 10,000 digits。等待 10000 of 10000。Stop evaluation 可中止。測完可直接切 Class metrics 和 FP32 / INT8。\par
+{\sffamily\bfseries 結果}\quad 列是真值，欄是預測。對角線是正確數，總和 9,934；非對角線是 66 個錯誤。底色使用對數強度，精確數量讀格子。這次預設跳到 Test \#78，真值 9 卻預測 8。\par
+{\sffamily\bfseries 程式實作}\quad Lab 在 src/lab/lab\_measure.h 的 evaluationSlice 每段最多取 64 張，分別跑兩種精度。分類由 MASM \_classifyNet 和 \_probability 完成，C 再將對應的二維計數加一。\par
+\src{程式節錄　\texttt{src/asm/engine.asm}　310--320 行}
+\begin{lstlisting}[firstnumber=310]
+    xor eax,eax
+    mov ecx,1
+    movss xmm0,DWORD PTR [edx]
+argLoop:
+    movss xmm1,DWORD PTR [edx+ecx*4]
+    comiss xmm1,xmm0
+    cmova eax,ecx
+    maxss xmm0,xmm1
+    inc ecx
+    cmp ecx,10
+    jb argLoop
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Lab}{}\phantomsection
+{\sffamily\bfseries\large A.31\quad 逐類統計與錯誤樣本索引\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/classes.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad 點 Class metrics，找到 2 的那一列。按 Enter 或點列進入錯誤範例。評估結果會在權重、推論模式或輪次改變後失效。\par
+{\sffamily\bfseries 結果}\quad Support = 真值張數。Precision = TP／預測該類總數。Recall = TP／真實該類總數。F1 = 2PR／(P+R)。數字 2 的 Support 1,032，Precision 99.04\%，Recall 99.71\%，F1 99.37\%。2$\rightarrow$0 有 1 張，其他錯誤類別可並列。\par
+{\sffamily\bfseries 程式實作}\quad 前向由 MASM 計算。src/lab/plots.h 的 classMetrics 用混淆矩陣列和、欄和與對角線統計，分母為零時顯示零。這些圖表統計在 C。\par
+\src{程式節錄　\texttt{src/asm/studio32.asm}　875--884 行}
+\begin{lstlisting}[firstnumber=875]
+ .if DWORD PTR [ebp+12]!=2
+  .if DWORD PTR [ebp+12]==1
+   mov mode0,4
+  .endif
+  ccall _transform,OFFSET _preview+WA,DWORD PTR [ebp+8],mode0,0,0
+  ccall _forwardNet,OFFSET _preview,0
+  ret
+ .endif
+ lea eax,votes
+ zeroBuf eax,10
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Lab}{}\phantomsection
+{\sffamily\bfseries\large A.32\quad 誤判案例 Test \#2462\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/error.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad 點 2 的指標列，或在矩陣點真值 2、預測 0。多張時按 Next example。以未遮罩影像作為對照組。\par
+{\sffamily\bfseries 結果}\quad 這張真值為 2。模型原本給 0 的分數是 86.96\%。右圖尚未套遮罩，兩張相同。輸出分數很高也可能判錯，尤其遇到筆畫閉合或字形罕見的案例。\par
+{\sffamily\bfseries 程式實作}\quad chooseCase 從已存預測和 testLabels 找到對應測試索引。labPredict 固定 FP32，再以相同模式呼叫 \_classifyNet。以下是一般推論的呼叫路徑。\par
+\src{程式節錄　\texttt{src/asm/studio32.asm}　873--883 行}
+\begin{lstlisting}[firstnumber=873]
+ lea edi,_preview[eax+WA]
+ mov mode0,0
+ .if DWORD PTR [ebp+12]!=2
+  .if DWORD PTR [ebp+12]==1
+   mov mode0,4
+  .endif
+  ccall _transform,OFFSET _preview+WA,DWORD PTR [ebp+8],mode0,0,0
+  ccall _forwardNet,OFFSET _preview,0
+  ret
+ .endif
+ lea eax,votes
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Lab}{}\phantomsection
+{\sffamily\bfseries\large A.33\quad $7\times7$ 局部遮罩對預測的影響\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/mask.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad 在右圖點相對左上角約 76、72 像素的位置，即原圖第 12、12 格附近。鍵盤可用 Tab 選遮罩區，Enter 進入，方向鍵移動，Esc 離開。Clear mask 還原。\par
+{\sffamily\bfseries 結果}\quad 灰條是原圖，藍條是遮罩後的十類機率。P(0) 從 86.96\% 降到 13.06\%，減少 73.90 個百分點，最高類別改成 2。Change 比較同一個原預測類別。單一遮罩是局部敏感度證據，不能證明模型內部的唯一理由。\par
+{\sffamily\bfseries 程式實作}\quad src/lab/lab.h 的 updateMask 複製圖像並將中心左右上下各 3 格清零，邊界截斷，再跑一次相同的前向推論。標準輸入用 PUNPCK 與 DIVPS 重新正規化。\par
+\src{程式節錄　\texttt{src/asm/augment.asm}　83--94 行}
+\begin{lstlisting}[firstnumber=83]
+  xorps xmm2,xmm2
+  movss xmm1,whiteF
+  shufps xmm1,xmm1,0
+  .repeat
+   movd xmm0,DWORD PTR [esi+ecx]
+   punpcklbw xmm0,xmm2
+   punpcklwd xmm0,xmm2
+   cvtdq2ps xmm0,xmm0
+   divps xmm0,xmm1
+   movups [edi+ecx*4],xmm0
+   add ecx,4
+  .until ecx==784
+\end{lstlisting}
+\clearpage\markboth{附錄 A　操作介面與程式對照　Lab}{}\phantomsection
+{\sffamily\bfseries\large A.34\quad 量化的儲存量與推論延遲\par}\medskip
+\begin{center}\includegraphics[width=.89\linewidth]{../figures/int8.png}\end{center}
+{\sffamily\bfseries 操作條件}\quad 切到 FP32 / INT8。已有完整結果時直接讀圖。重測可按 Evaluate FP32 / INT8。\par
+{\sffamily\bfseries 結果}\quad 測試版本次 FP32 答對 9,934，INT8 答對 9,938，4 張改判，淨增 0.04 個百分點。資料量 435,504 $\rightarrow$ 110,192 bytes，少 74.7\%，不含暫存區。每張平均 66.533 $\rightarrow$ 93.065 $\mu$s，速度比 0.71，INT8 較慢。與 Analysis 的歷史中位數口徑不同。\par
+{\sffamily\bfseries 程式實作}\quad 合適的非負輸入和 SSSE3 路徑用 PMADDUBSW，PSRAW 產生符號延伸遮罩，PUNPCK 展寬，PADDD 累加。一般有號路徑用 PMADDWD。CVTDQ2PS 及 MULPS 套回比例。偏置、池化與 Softmax 保留浮點。\par
+\src{程式節錄　\texttt{src/asm/studio\_int8.asm}　157--168 行}
+\begin{lstlisting}[firstnumber=157]
+   punpcklbw xmm0,xmm1
+   pshuflw xmm0,xmm0,0
+   punpcklqdq xmm0,xmm0
+   movdqu xmm2,[edx]
+   pmaddubsw xmm0,xmm2
+   movdqa xmm1,xmm0
+   psraw xmm1,15
+   movdqa xmm2,xmm0
+   punpcklwd xmm0,xmm1
+   punpckhwd xmm2,xmm1
+   paddd xmm3,xmm0
+   paddd xmm4,xmm2
+\end{lstlisting}

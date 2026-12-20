@@ -1,0 +1,43 @@
+Microsoft (R) Macro Assembler Version 14.44.35230.0
+Copyright (C) Microsoft Corporation.  All rights reserved.
+
+ Assembling: main.asm
+ASMNIST.exe: PE32 executable (console) Intel 80386, for MS Windows
+Activation 0
+layer 0 grad -0.244547 finite -0.244594
+layer 1 grad -0.189668 finite -0.189850
+layer 2 grad -0.318464 finite -0.318485
+layer 3 grad -0.912742 finite -0.912576
+Activation 1
+layer 0 grad -0.239381 finite -0.239412
+layer 1 grad -0.189493 finite -0.189066
+layer 2 grad -0.317410 finite -0.317609
+layer 3 grad -0.916637 finite -0.916674
+Activation 2
+layer 0 grad -0.205805 finite -0.206338
+layer 1 grad -0.217481 finite -0.217305
+layer 2 grad -0.308720 finite -0.308869
+layer 3 grad -0.954252 finite -0.954407
+Activation 3
+layer 0 grad -0.565484 finite -0.566195
+layer 1 grad -0.594697 finite -0.595064
+layer 2 grad -0.322007 finite -0.322103
+layer 3 grad -1.383198 finite -1.382968
+Packed 3 max errors 5.96046448e-08 5.96046448e-08
+Activation 4
+layer 0 grad -0.101624 finite -0.101478
+layer 1 grad -0.172363 finite -0.172562
+layer 2 grad -0.110133 finite -0.110163
+layer 3 grad -0.471855 finite -0.472012
+Packed 4 max errors 2.38418579e-07 3.57627869e-07
+Activation 5
+layer 0 grad -0.085094 finite -0.085166
+layer 1 grad -0.149115 finite -0.149124
+layer 2 grad -0.073021 finite -0.073047
+layer 3 grad -0.340828 finite -0.340999
+Packed 5 max errors 4.76837158e-07 4.76837158e-07
+Mode 0 9934/10000
+Mode 1 9940/10000
+Mode 2 9939/10000
+INT8 reference 12.218 us
+INT8 dispatch 1 10.307 us, identical classes
