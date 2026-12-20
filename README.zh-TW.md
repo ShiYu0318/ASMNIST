@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ShiYu0318/ASMNIST/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/ShiYu0318/ASMNIST?color=75a9f5"></a>
+  <a href="https://github.com/ShiYu0318/ASMNIST/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/ShiYu0318/ASMNIST?color=75a9f5&label=release&cacheSeconds=3600"></a>
   <img alt="Platform" src="https://img.shields.io/badge/platform-Windows%20x86%20(32--bit)-af93c4">
   <img alt="Language" src="https://img.shields.io/badge/core-x86%20MASM%20%2B%20SSE2-ea7d94">
   <img alt="Test accuracy" src="https://img.shields.io/badge/MNIST%20test-99.34%25-3c8031">
