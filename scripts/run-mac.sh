@@ -22,16 +22,17 @@ case "$1" in
         mv "$run/ASMNIST.exe" "$root/ASMNIST.exe"
         file ASMNIST.exe
         ;;
-    run|train|test|analyze|study|verify|compare|reference)
+    run|train|test|analyze|study|verify|compare|reference|ctc-train|ctc-test|ctc-check)
         cp ASMNIST.exe "$run/"
         if [ "$1" = run ] && [ -d local-audio ]; then cp -R local-audio "$run/"; fi
         mkdir "$run/models"
-        for item in models/study.* models/custom.* models/checks.txt models/port.txt models/paths.csv models/reference.csv; do if [ -f "$item" ]; then cp "$item" "$run/models/"; fi; done
+        for item in models/study.* models/custom.* models/checks.txt models/port.txt models/paths.csv models/reference.csv models/ctc.bin models/ctc.csv; do if [ -f "$item" ]; then cp "$item" "$run/models/"; fi; done
         cp -R data "$run/"
         (cd "$run" && "$wine" ASMNIST.exe "$@")
         if [ "$1" = reference ]; then cp "$run"/models/reference.* models/; fi
         if [ "$1" = compare ]; then cp "$run/models/paths.csv" models/; fi
         if [ "$1" = study ]; then cp "$run"/models/study.* models/; fi
+        if [ "$1" = ctc-train ]; then cp "$run"/models/ctc.bin "$run"/models/ctc.csv models/; fi
         if [ "$1" = run ] || [ "$1" = train ]; then
             for item in "$run"/models/custom.*; do
                 if [ -f "$item" ] && ! cmp -s "$item" "models/${item##*/}"; then cp "$item" models/; fi

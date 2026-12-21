@@ -18,4 +18,5 @@ _announce ENDP
 
 INCLUDE engine.asm
 INCLUDE studio32.asm
+INCLUDE ctc.asm
 END

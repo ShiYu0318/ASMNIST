@@ -4,7 +4,7 @@ static void switchTab(HWND hwnd,int tab){
     stopReplay(hwnd);
     labOpen=tab==4;
     layoutView=OVERVIEW;pendingFocusX=-1;
-    page=tab==0?DATA_PAGE:tab==4?6:tab-1;
+    page=tab==0?DATA_PAGE:tab==4?6:tab==5?7:tab-1;
     if(tab==0&&!browseReady)indexData(splitTest);
     hoverPanel=hoverTap=-1;penMode=maskMode=0;
     if(keyClick)focusIndex=tab;
@@ -24,8 +24,8 @@ static int navigateKey(HWND hwnd,int key){
     int shift=GetKeyState(VK_SHIFT)<0;
     if(grab>=0){if(key==VK_ESCAPE){endGrab(-1);InvalidateRect(hwnd,NULL,FALSE);}return 1;}
     if(!controlCount||dragRow>=0)return 0;
-    if((GetKeyState(VK_CONTROL)<0)&&key>='1'&&key<='6'){
-        int tab=key=='5'?2:key=='6'?4:key-'1';
+    if((GetKeyState(VK_CONTROL)<0)&&key>='1'&&key<='7'){
+        int tab=key=='5'?2:key=='6'?4:key=='7'?5:key-'1';
         if(page!=1||tab!=2)switchTab(hwnd,tab);
         if(page==1&&tab==2){
             layoutView=key=='5'?COMPARE:OVERVIEW;

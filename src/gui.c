@@ -120,13 +120,15 @@ static void focusAfterDraw(int,int);
 #include "ui/studio.h"
 #include "lab/lab.h"
 #include "ui/monitor.h"
+#include "beta/beta.h"
 #include "ui/explorer.h"
 static void drawPage(HDC dc) {
     SetBkMode(dc,TRANSPARENT);
     box(dc,0,0,WIDTH,HEIGHT,paper);
     drawWordmark(dc);
     topBar(dc);
-    if(page==DATA_PAGE)browseView(dc);
+    if(page==BETA_PAGE)betaView(dc);
+    else if(page==DATA_PAGE)browseView(dc);
     else if(page==6)drawLab(dc);
     else if(page==1)monitorView(dc);
     else studioView(dc);
@@ -186,7 +188,9 @@ static void studioClick(HWND hwnd,int x,int y,int dir){
  int prevPage=page,prevLayout=layoutView,wasValid=draftOK,oldFrame=frameNumber;
  int measuring=page==6&&labTab!=LAB_GRAD&&x>=40&&x<285&&y>=249&&y<295;
  if(measuring){stopCue();audioBusy=1;}
- if(page==6){
+ if(page==BETA_PAGE){
+  betaClick(hwnd,x,y);
+ }else if(page==6){
   labCommand(hwnd,x,y,dir);updateSeedEditor(hwnd);
  }else if(page==DATA_PAGE){
   browseClick(hwnd,x,y);
@@ -253,12 +257,12 @@ static LRESULT CALLBACK events(HWND hwnd,UINT msg,WPARAM key,LPARAM pos) {
         SetFocus(hwnd);
         if(!keyClick){focusIndex=-1;penMode=maskMode=0;}
         if(y<82){
-            if(x>=NAV_X&&x<NAV_X+5*NAV_STEP&&y>=12&&y<50){
+            if(x>=NAV_X&&x<NAV_END&&y>=12&&y<50){
                 switchTab(hwnd,(x-NAV_X)/NAV_STEP);cue(FX_PAGE);
             }else if(y>=18&&y<56){
                 if(x>=750&&x<846){toggleAudio(hwnd);return 0;}
                 if(x>=856&&x<988&&running){cue(FX_CANCEL);stopStudio(hwnd);strcpy(statusNet,"Stopped");}
-                if(x>=998&&x<1160){
+                if(x>=998&&x<1160&&page!=BETA_PAGE){
                     if(page==0&&dirty&&!running){if(!draftOK){cue(FX_INVALID);return 0;}applyModel();}
                     if(running){hold=!hold;if(labBusy)evalAt=labBusy=0;strcpy(statusNet,hold?"Paused":"Training");}
                     else {runStudio(hwnd);labOpen=page==6;}
@@ -268,7 +272,9 @@ static LRESULT CALLBACK events(HWND hwnd,UINT msg,WPARAM key,LPARAM pos) {
             updateSeedEditor(hwnd);
             break;
         }
-        if(page==1&&x>=LEFT&&x<LEFT+SIDE&&y>=TOP&&y<TOP+SIDE){
+        if(page==BETA_PAGE&&!keyClick&&x>=BETA_X&&x<BETA_X+BETA_W&&y>=BETA_Y&&y<BETA_Y+BETA_H){
+            betaDrawing=1;SetCapture(hwnd);betaStroke(x-BETA_X,y-BETA_Y,1);InvalidateRect(hwnd,NULL,FALSE);
+        }else if(page==1&&x>=LEFT&&x<LEFT+SIDE&&y>=TOP&&y<TOP+SIDE){
             example=0;drawing=1;SetCapture(hwnd);lastX=x-LEFT;lastY=y-TOP;
             stroke(lastX,lastY);InvalidateRect(hwnd,NULL,FALSE);
         }else studioClick(hwnd,x,y,1);
@@ -292,6 +298,7 @@ static LRESULT CALLBACK events(HWND hwnd,UINT msg,WPARAM key,LPARAM pos) {
             InvalidateRect(hwnd,NULL,FALSE);return 0;
         }
         if(dragRow>=0){int prev=fieldIndex(fields[modelGroup][dragRow]),ok=draftOK;dragField(x);if(prev!=fieldIndex(fields[modelGroup][dragRow]))cue(ok&&!draftOK?FX_INVALID:FX_SLIDE);InvalidateRect(hwnd,NULL,FALSE);return 0;}
+        if(betaDrawing){betaStroke(x-BETA_X,y-BETA_Y,0);InvalidateRect(hwnd,NULL,FALSE);return 0;}
         if(!drawing) {
             if(page==1&&layoutView==OVERVIEW)pointAtWeight(hwnd,x,y);
             for(int i=0;i<controlCount;i++){
@@ -309,6 +316,10 @@ static LRESULT CALLBACK events(HWND hwnd,UINT msg,WPARAM key,LPARAM pos) {
     case WM_CAPTURECHANGED:
         if(grab>=0){int dest=msg==WM_LBUTTONUP?nodeAt(x,y):-1,ok=compatible(grab,dest);endGrab(dest);cue(ok&&draftOK?FX_OPEN:FX_INVALID);InvalidateRect(hwnd,NULL,FALSE);return 0;}
         if(dragRow>=0){dragRow=-1;if(msg==WM_LBUTTONUP)ReleaseCapture();return 0;}
+        if(betaDrawing){
+            if(msg==WM_LBUTTONUP)betaStroke(x-BETA_X,y-BETA_Y,0);
+            betaDrawing=0;ReleaseCapture();betaUpdate();cue(FX_INK);break;
+        }
         if(!drawing) return 0;
         if(msg==WM_LBUTTONUP) stroke(x-LEFT,y-TOP);
         drawing=0;

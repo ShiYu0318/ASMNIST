@@ -330,4 +330,15 @@
     CLICK(1100,110);CLICK(100,114);GROUP(1);INC(4);CLICK(1080,40);
     VERIFY(running&&page==1&&!dirty&&V(EP)==20);CLICK(920,40);VERIFY(!running);
     puts("Invalid draft guard, Ctrl+Z/Y and Apply + train passed.");
+    // Beta page: tab, synthetic sample, drawing and clear.
+    CLICK(720,32);VERIFY(page==BETA_PAGE&&betaLoaded==1);
+    CLICK(230,405);VERIFY(betaSampleMode&&betaHasResult&&betaTruthN>0);
+    SendMessage(hwnd,WM_LBUTTONDOWN,0,AT(300,190));
+    SendMessage(hwnd,WM_MOUSEMOVE,MK_LBUTTON,AT(300,340));
+    SendMessage(hwnd,WM_LBUTTONUP,0,AT(300,345));
+    VERIFY(!betaSampleMode&&betaPtN>0&&betaHasResult&&!betaDrawing);
+    CLICK(88,405);VERIFY(!betaPtN&&!betaHasResult);
+    VERIFY(SetKeyboardState(hotkeys));KEY('1');VERIFY(page==DATA_PAGE);KEY('7');VERIFY(page==BETA_PAGE);
+    VERIFY(SetKeyboardState(initialKeys));
+    puts("Beta CTC page, sample, drawing and Ctrl+7 passed.");
     return 0;
