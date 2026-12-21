@@ -1,10 +1,10 @@
-// Native (non-Windows) host for the beta CTC model, using the C reference kernels.
-// Build (C reference kernels): cc -O3 -march=native -DCTC_USE_REF tests/beta/ctc_host.c -lm -lpthread -o ctc_host
-// Build (MASM kernels via tests/beta/masm2gas.py): cc -m32 -O2 -msse2 -mfpmath=sse -no-pie tests/beta/ctc_host.c ctc.s -lm -lpthread
+// Native (non-Windows) host for the sequence (CTC) model, using the C reference kernels.
+// Build (C reference kernels): cc -O3 -march=native -DCTC_USE_REF tests/sequence/ctc_host.c -lm -lpthread -o ctc_host
+// Build (MASM kernels via tests/sequence/masm2gas.py): cc -m32 -O2 -msse2 -mfpmath=sse -no-pie tests/sequence/ctc_host.c ctc.s -lm -lpthread
 // Usage (from the repository root): ctc_host check | dump N | train EPOCHS STEPS BATCH SEED THREADS [DIR] | eval MODEL
 #include <pthread.h>
 #include <time.h>
-#include "../../src/beta/ctc_train.h"
+#include "../../src/sequence/ctc_train.h"
 
 static unsigned char trImg[60000][784],trLab[60000],teImg[10000][784],teLab[10000];
 static int readAll(const char *p,void *b,size_t n){FILE *f=fopen(p,"rb");if(!f)return 0;size_t r=fread(b,1,n,f);fclose(f);return r==n;}

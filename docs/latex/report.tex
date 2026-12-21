@@ -3,7 +3,7 @@
 \usepackage[margin=21mm,top=24mm,bottom=23mm,headheight=16pt]{geometry}
 \usepackage{fancyhdr,hyperref,listings,pgfplots}
 \pgfplotsset{compat=1.18,every axis/.append style={axis line style={slate!45},tick style={slate!40},tick label style={font=\footnotesize},ylabel style={font=\small},xlabel style={font=\small},grid=major,grid style={black!8},legend style={draw=none,font=\small}}}
-\hypersetup{colorlinks=true,urlcolor=sky,linkcolor=navy,pdftitle={ASMNIST：以 x86 組合語言實作之可自訂架構卷積神經網路訓練、實驗與分析系統應用於 MNIST 手寫數字辨識},pdfauthor={黃士育、許家睿}}
+\hypersetup{colorlinks=true,urlcolor=sky,linkcolor=navy,pdftitle={ASMNIST：以 x86 組合語言實作可自訂神經網路架構的 MNIST 視覺辨識實驗與分析系統},pdfauthor={黃士育、許家睿}}
 \IfFontExistsTF{Songti TC}{\setCJKmainfont[AutoFakeBold=1.5]{Songti TC}}{}
 \pagestyle{fancy}\fancyhf{}
 \fancyhead[L]{\small\sffamily ASMNIST}
@@ -19,6 +19,9 @@
 \newcommand{\eqbox}[1]{\begin{equation}#1\end{equation}}
 \lstset{basicstyle=\ttfamily\fontsize{9}{10.7}\selectfont,frame=lines,rulecolor=\color{black!40},breaklines=true,columns=fullflexible,keepspaces=true,numbers=left,numberstyle=\tiny\color{slate},numbersep=5pt,xleftmargin=20pt,aboveskip=6pt,belowskip=6pt}
 \makeatletter\let\tablefile\@@input\makeatother
+\makeatletter
+\renewcommand*\l@section{\vskip 2pt\@dottedtocline{1}{0pt}{0pt}}
+\makeatother
 \begin{document}
 \thispagestyle{empty}\sffamily
 \textbf{國立中央大學　資訊工程學系}\hfill 2026 年 12 月\\
@@ -26,7 +29,7 @@
 \rule{\linewidth}{.5pt}
 \vspace{8mm}
 {\fontsize{48}{55}\selectfont\brand\par}
-{\fontsize{19.5}{25}\selectfont\bfseries 以 x86 組合語言實作之可自訂架構卷積神經網路\\訓練、實驗與分析系統應用於 MNIST 手寫數字辨識\par}
+{\fontsize{19.5}{25}\selectfont\bfseries 以 x86 組合語言實作可自訂神經網路架構的\\MNIST 視覺辨識實驗與分析系統\par}
 \medskip
 {\large\color{slate}Handwritten Digit Recognition in 32-bit x86 Assembly\\CNN Architecture Design, Training and Analysis\par}
 \vspace{6mm}
@@ -34,28 +37,31 @@
 \vfill
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llll}
 \toprule
-資工二 A & 黃士育 & 114502540 & 50\%\\
-資工二 B & 許家睿 & 114502576 & 50\%\\\bottomrule
+資工二 A & 黃士育 & \studentA & 50\%\\
+資工二 B & 許家睿 & \studentB & 50\%\\\bottomrule
 \end{tabular*}
 \normalfont\partpage{摘要}{摘要}
 ASMNIST 是一套用於 MNIST 手寫數字辨識的神經網路實驗系統。使用者可以增減卷積層與全連接層、調整訓練參數，並對同一模型進行梯度檢查與錯誤分析。卷積神經網路的運算核心以 32 位元 x86 MASM 手寫實作，涵蓋像素正規化、前向傳播、反向傳播、參數更新及整數量化推論。Win32 介面負責設定模型、管理訓練狀態及顯示中間張量。實驗分別量測分類誤差、推論延遲與參數儲存量，並在相同權重下比較不同運算路徑。
 
 先導實驗比較 26 組設定，以第二輪驗證準確率選出 Pro 架構。重新初始化後，使用 MNIST 全部 60,000 張訓練影像進行八輪訓練。標準 FP32 推論的測試錯誤為 66/10,000，加入傾斜校正後降至 60/10,000。另以三個隨機種子執行九項單因子消融實驗。當第二層以平均池化取代最大池化時，兩輪後的平均驗證準確率下降 0.58 個百分點。
 
+系統另以全卷積網路與 CTC 損失擴充成一行多位數的序列辨識（Sequence 分頁），卷積、池化、CTC 前向後向與 Adam 同樣以 MASM 實作。以 MNIST 數字合成的 1 到 6 位數字串訓練後，在 3,000 串合成測試集上整串完全正確 96.23\%，字元錯誤率 1.10\%。
+
 \sub{主要量測結果}
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll}
 \toprule 目標 & 量測對象 & 主要結果\\\midrule
 分類正確率 & FP32 加 Deskew & 99.40\%，錯 60 張\\
 標準推論延遲 & 融合 FP32，三次中位數 & 每張 64.30 微秒\\
-參數表示大小 & 動態 INT8 & 110,192 bytes，減少 74.70\%\\\bottomrule
+參數表示大小 & 動態 INT8 & 110,192 bytes，減少 74.70\%\\
+多位數序列 & 全卷積網路 + CTC，合成 1--6 位 & 整串 96.23\%，CER 1.10\%\\\bottomrule
 \end{tabular*}
 
 表中各列採用不同推論設定。延遲為三次全測試集執行時間的中位數除以樣本數，儲存量僅計參數表示所需的位元組。
 
 \sub{Abstract}
-We built a configurable 32-bit x86 CNN engine that trains from raw MNIST pixels. Assembly routines implement the forward pass, backpropagation, optimization and quantized inference. A Win32 application exposes intermediate tensors and checkpoints. After eight epochs on 60,000 images, the model classified 9,934 of 10,000 test images correctly. Deskewing increased the count to 9,940. Fusing FP32 operators reduced median inference latency by 11.62\%, but full training took longer in the paired historical runs. INT8 reduced parameter storage by 74.70\% while increasing latency on the measured system. A separate three-seed experiment isolates short-run effects of nine changes to the Pro configuration.
-\src{Keywords　MASM · SSE · convolution · quantization · numerical verification · ablation}
-\clearpage\markboth{CONTENTS}{}\renewcommand{\contentsname}{目錄}\begingroup\small\setlength{\parskip}{0pt}\tableofcontents\endgroup
+We built a configurable 32-bit x86 CNN engine that trains from raw MNIST pixels. Assembly routines implement the forward pass, backpropagation, optimization and quantized inference. A Win32 application exposes intermediate tensors and checkpoints. After eight epochs on 60,000 images, the model classified 9,934 of 10,000 test images correctly. Deskewing increased the count to 9,940. Fusing FP32 operators reduced median inference latency by 11.62\%, but full training took longer in the paired historical runs. INT8 reduced parameter storage by 74.70\% while increasing latency on the measured system. A separate three-seed experiment isolates short-run effects of nine changes to the Pro configuration. A fully convolutional network trained with CTC loss, also implemented in MASM, reads a row of one to six handwritten digits without segmentation; on 3,000 synthetic test strings it recognized 96.23\% exactly, with a 1.10\% character error rate.
+\src{Keywords　MASM · SSE · convolution · CTC · quantization · numerical verification · ablation}
+\clearpage\markboth{CONTENTS}{}\renewcommand{\contentsname}{目錄}\begingroup\renewcommand{\baselinestretch}{1.0}\small\setlength{\parskip}{0pt}\setlength{\parindent}{0pt}\tableofcontents\endgroup
 \partpage{系統設計}{1.1\quad 系統架構與模組分工}
 ASMNIST 的訓練與推論共用同一份層描述。模型配置階段計算各層的張量尺寸及緩衝區位移，執行階段依層序呼叫 MASM 核心。Win32 介面可在固定輸入與權重下讀取特徵圖，並將不同運算路徑的結果逐項比對。
 

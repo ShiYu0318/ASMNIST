@@ -2,7 +2,7 @@
   <img src="assets/logo/asmnist.svg" alt="ASMNIST" width="360">
 </p>
 
-<h1 align="center">ASMNIST：以 x86 組合語言實作之可自訂架構卷積神經網路訓練、實驗與分析系統應用於 MNIST 手寫數字辨識</h1>
+<h1 align="center">以 x86 組合語言實作可自訂神經網路架構的 MNIST 視覺辨識實驗與分析系統</h1>
 
 <p align="center">
   <b>以手寫 32 位元 x86 MASM 打造的 MNIST 卷積神經網路訓練、實驗與分析平台</b>
@@ -24,7 +24,7 @@
 
 ASMNIST 讓你逐層搭建卷積神經網路，用完整 60,000 張 MNIST 訓練，再親手寫一個數字，回放每一輪模型如何看待它。你可以檢視權重與特徵圖、以數值方法驗證梯度、比較純量／SIMD／融合／INT8 運算路徑，並把每個測試錯誤追溯到原始圖片。
 
-所有 CNN 運算都以手寫 32 位元 x86 MASM 實作，包含像素正規化、前向與反向傳播、優化器、資料增強、算子融合及 INT8 推論。C 只負責 Win32 介面、排程、視覺化與檔案讀寫。
+單字元 CNN 的核心以手寫 32 位元 x86 MASM 實作，包含像素正規化、前向與反向傳播、優化器、資料增強、算子融合及 INT8 推論。C 負責 Win32 介面、排程、視覺化與檔案讀寫，也為 Sequence 合成字串、正規化軌跡和解碼。
 
 ## 特色
 
@@ -47,7 +47,7 @@ ASMNIST 讓你逐層搭建卷積神經網路，用完整 60,000 張 MNIST 訓練
 
 ## 快速開始（Windows）
 
-1. 到 [Releases](https://github.com/ShiYu0318/ASMNIST/releases/latest) 下載 `ASMNIST-v1.0.0-Windows-x86.zip`。
+1. 到 [Releases](https://github.com/ShiYu0318/ASMNIST/releases/latest) 下載 `ASMNIST-v1.1.0-Windows-x86.zip`。
 2. 完整解壓縮到可寫入的資料夾，保持 `ASMNIST.exe` 與 `data/`、`models/` 位於同一層。
 3. 執行 `ASMNIST.exe`。需要支援 32 位元 x86 與 SSE2 的 Windows，可離線使用。壓縮檔已附 MNIST 資料與訓練好的模型。
 
@@ -59,13 +59,17 @@ ASMNIST 讓你逐層搭建卷積神經網路，用完整 60,000 張 MNIST 訓練
 | `Ctrl+4` | **Analysis** | 讀取已儲存的研究與自訂紀錄。注意目前選的是 *Study* 還是 *Custom*。 |
 | `Ctrl+5` | **Compare** | 每層並列比較四個通道，按 `Esc` 返回。 |
 | `Ctrl+6` | **Lab** | 預覽梯度、比較純量與 SIMD、評估 10,000 張測試圖，比較 FP32 與 INT8，並遮罩誤判圖片的局部。 |
-| `Ctrl+7` | **Beta** | 一次寫一整行數字，由 CTC 模型整串讀出。 |
+| `Ctrl+7` | **Sequence** | 一次寫一整行數字，由 CTC 模型整串讀出。 |
 
 `Tab`／`Shift+Tab` 移動焦點，方向鍵導覽，Enter 啟動控制項，`M` 切換靜音。完整操作說明見[操作手冊](docs/Guide.md)。
 
-## Beta：多位數辨識
+## Sequence：多位數序列辨識
 
-**Beta** 分頁（`Ctrl+7`）用全卷積網路與 **CTC 損失**一次讀出一整行、最多六位的手寫數字，不需要先把數字切開。卷積、池化、CTC 前向後向與 Adam 都以手寫 MASM 實作於 `src/asm/ctc.asm`，模型以 MNIST 數字拼成的合成字串訓練。架構、結果與限制見 [docs/Beta.md](docs/Beta.md)。
+**Sequence** 分頁（`Ctrl+7`）用全卷積網路與 **CTC 損失**一次讀出一整行、最多六位的手寫數字，不需要先把數字切開。卷積、池化、CTC 前向後向與 Adam 都以手寫 MASM 實作於 `src/asm/ctc.asm`，模型以 MNIST 數字拼成的合成字串訓練。架構、結果與限制見 [docs/Sequence.md](docs/Sequence.md)。
+
+按 **R** 產生合成樣本，按 **C** 清空畫布。Sequence 使用獨立固定架構與 models/ctc.bin。以 MNIST 測試集數字合成 3,000 串，每種長度各 500 串。整串答對 **2,887 串（96.23%）**，字元錯誤率 **1.10%**。尚未量測真人手寫準確率。
+
+![Sequence](docs/figures/sequence.png)
 
 ## 系統架構
 
@@ -73,9 +77,11 @@ ASMNIST 讓你逐層搭建卷積神經網路，用完整 60,000 張 MNIST 訓練
 flowchart LR
     subgraph Host["C 主程式（Win32）"]
         UI["介面分頁<br/>src/ui、src/lab"] --> Session["狀態與檔案<br/>src/core"]
+        Seq["Sequence / src/sequence"]
         CLI["命令列<br/>src/cli.h"] --> Session
     end
     subgraph MASM["手寫 x86 MASM（src/asm）"]
+        CTC["ctc.asm / CNN + CTC + Adam"]
         Studio["studio32.asm<br/>層配置、正反傳、損失"]
         Engine["engine.asm<br/>全連接、池化、softmax、優化器"]
         Fast["fastmath.asm<br/>SSE2 指數、ELU／SiLU／GELU"]
@@ -84,6 +90,7 @@ flowchart LR
         Aug["augment.asm<br/>仿射、彈性形變、Deskew"]
         Ctrl["controller.asm<br/>執行緒、早停、選模實驗"]
     end
+    Seq --> CTC
     Session -- "層描述、批次" --> Ctrl
     Ctrl --> Studio
     Studio --> Engine & Fast & Fusion & Int8 & Aug
@@ -115,6 +122,9 @@ ASMNIST.exe train 318   :: 以種子 318 重新訓練目前架構
 ASMNIST.exe verify      :: 數值梯度與路徑一致性檢查
 ASMNIST.exe reference   :: 26 組先導實驗＋完整重訓（reference.*）
 ASMNIST.exe study       :: 同上，覆寫 study.*
+ASMNIST.exe ctc-check   :: MASM vs C
+ASMNIST.exe ctc-test    :: 3,000 synthetic strings
+ASMNIST.exe ctc-train 20 318   :: overwrites models/ctc.bin and models/ctc.csv
 ASMNIST.exe compare     :: 重新量測四條推論路徑
 ```
 
@@ -184,6 +194,10 @@ ASMNIST/
 - [實驗報告](docs/Analysis.md)：推論路徑比較、完整訓練、先導實驗、組語移植優化歷程與方法實作範圍。
 - [期末報告（PDF）](docs/latex/report.pdf)與[簡報（PDF）](docs/latex/slides.pdf)。
 - [離線導覽](docs/Demo.html)：下載後用瀏覽器開啟。
+
+## AI 使用
+
+ChatGPT、OpenAI Codex 和 Claude Code 協助撰寫及除錯 MASM 與 C 程式、最佳化、測試與文件整理。Claude Code 也協助開發 Sequence 網路、CTC 核心及訓練流程。程式在本機辨識。
 
 ## 作者
 

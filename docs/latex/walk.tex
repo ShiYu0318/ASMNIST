@@ -223,7 +223,7 @@ _timedBatch PROC
 {\sffamily\bfseries\large A.12\quad Tiny 第一輪訓練結果\par}\medskip
 \begin{center}\includegraphics[width=.89\linewidth]{../figures/trained.png}\end{center}
 {\sffamily\bfseries 操作條件}\quad 按 Resume，等待 Saved custom。用 Model $\rightarrow$ Load custom 可重載，後續測試使用 Load study。\par
-{\sffamily\bfseries 結果}\quad Tiny 實測 CE 0.458793，訓練命中率 86.967\%。本次 GUI 測試副本的 CSV 訓練計時約 1.44 秒。單張 7 的分數約 96.29\%。這些都不能當作整份測試集的命中率。\par
+{\sffamily\bfseries 結果}\quad Tiny 實測 CE 0.458793，訓練命中率 86.967\%。本次 GUI 測試副本的 CSV 訓練計時約 1.30 秒。單張 7 的分數約 96.29\%。這些都不能當作整份測試集的命中率。\par
 {\sffamily\bfseries 程式實作}\quad \_part 取正確類別的機率，用 MAXSS 設下限避免 log(0)，FLDLN2 和 FYL2X 算自然對數，FSUB 累加負對數，然後呼叫 \_backwardNet。顯示的 CE 使用原始標籤。\par
 \src{程式節錄　\texttt{src/asm/studio32.asm}　852--862 行}
 \begin{lstlisting}[firstnumber=852]
@@ -568,7 +568,7 @@ doUpdate:
 {\sffamily\bfseries\large A.29\quad 純量與 SSE 的配對測試\par}\medskip
 \begin{center}\includegraphics[width=.89\linewidth]{../figures/bench.png}\end{center}
 {\sffamily\bfseries 操作條件}\quad Scalar / SSE $\rightarrow$ Measure Scalar / SSE。訓練進行中先 Pause。每列灰色是純量，藍色是向量，短的較快。\par
-{\sffamily\bfseries 結果}\quad 五次配對的中位數。每次用 64 張圖測第一層與完整推論。第一層 52.664 $\rightarrow$ 20.572 $\mu$s；完整單張 318.450 $\rightarrow$ 79.206 $\mu$s，約 4.02 倍；一批訓練 12.113 $\rightarrow$ 7.608 ms，約 1.59 倍。第 63 號圖的第一層最大差與更新後權重最大差均為 0。這是此次環境的結果。\par
+{\sffamily\bfseries 結果}\quad 五次配對的中位數。每次用 64 張圖測第一層與完整推論。第一層 48.398 $\rightarrow$ 20.425 $\mu$s；完整單張 293.423 $\rightarrow$ 72.334 $\mu$s，約 4.06 倍；一批訓練 9.447 $\rightarrow$ 5.775 ms，約 1.64 倍。第 63 號圖的第一層最大差與更新後權重最大差均為 0。這是此次環境的結果。\par
 {\sffamily\bfseries 程式實作}\quad lab\_scalar.asm 的 labLinear 用 MULSS、ADDSS 只算低位一個 FP32，對照 engine.asm 的 MULPS、ADDPS 四路。純量也使用 XMM。此實驗只換前向點積，反傳和優化器相同，關閉融合和 AVX，量測後還原。\par
 \src{程式節錄　\texttt{src/asm/lab\_scalar.asm}　13--24 行}
 \begin{lstlisting}[firstnumber=13]
@@ -669,7 +669,7 @@ argLoop:
 {\sffamily\bfseries\large A.34\quad 量化的儲存量與推論延遲\par}\medskip
 \begin{center}\includegraphics[width=.89\linewidth]{../figures/int8.png}\end{center}
 {\sffamily\bfseries 操作條件}\quad 切到 FP32 / INT8。已有完整結果時直接讀圖。重測可按 Evaluate FP32 / INT8。\par
-{\sffamily\bfseries 結果}\quad 測試版本次 FP32 答對 9,934，INT8 答對 9,938，4 張改判，淨增 0.04 個百分點。資料量 435,504 $\rightarrow$ 110,192 bytes，少 74.7\%，不含暫存區。每張平均 66.533 $\rightarrow$ 93.065 $\mu$s，速度比 0.71，INT8 較慢。與 Analysis 的歷史中位數口徑不同。\par
+{\sffamily\bfseries 結果}\quad 測試版本次 FP32 答對 9,934，INT8 答對 9,938，4 張改判，淨增 0.04 個百分點。資料量 435,504 $\rightarrow$ 110,192 bytes，少 74.7\%，不含暫存區。每張平均 66.240 $\rightarrow$ 93.365 $\mu$s，速度比 0.71，INT8 較慢。與 Analysis 的歷史中位數口徑不同。\par
 {\sffamily\bfseries 程式實作}\quad 合適的非負輸入和 SSSE3 路徑用 PMADDUBSW，PSRAW 產生符號延伸遮罩，PUNPCK 展寬，PADDD 累加。一般有號路徑用 PMADDWD。CVTDQ2PS 及 MULPS 套回比例。偏置、池化與 Softmax 保留浮點。\par
 \src{程式節錄　\texttt{src/asm/studio\_int8.asm}　157--168 行}
 \begin{lstlisting}[firstnumber=157]

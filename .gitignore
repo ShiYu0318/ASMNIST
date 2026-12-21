@@ -39,3 +39,4 @@ docs/latex/script.*
 __pycache__/
 .vscode/
 .idea/
+docs/latex/course-info.tex

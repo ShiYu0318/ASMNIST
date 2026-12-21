@@ -1,4 +1,4 @@
-; Beta: fully convolutional multi-digit model with CTC loss. IA-32 cdecl, SSE + x87.
+; Sequence recognition: fully convolutional multi-digit model with CTC loss. IA-32 cdecl, SSE + x87.
 ; Tensors are HWC float32; weights [kh][kw][C][K] with K a multiple of 4.
 ; ConvShape: H W C K kh kw ph pw Ho Wo (byte offsets 0..36).
 ; PoolShape: H W C sh sw Ho Wo (byte offsets 0..24). ReLU is fused into pooling.

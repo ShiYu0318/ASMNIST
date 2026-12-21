@@ -17,6 +17,6 @@ cp .tools/ml.exe src/asm/*.asm "$scratch/"
 (cd "$scratch" && "$wine" qa.exe)
 # Exercise the CLI on the Tiny model saved by the GUI in the disposable directory.
 (cd "$scratch" && "$wine" qa.exe test && "$wine" qa.exe train 318 && "$wine" qa.exe test && "$wine" qa.exe analyze)
-# Beta: MASM CTC kernels against the C reference, then the shipped CTC model.
+# Sequence recognition: MASM CTC kernels against the C reference, then the shipped CTC model.
 (cd "$scratch" && "$wine" qa.exe ctc-check && "$wine" qa.exe ctc-test)
 if [ -n "${CAPTURE_DIR:-}" ]; then mkdir -p "$CAPTURE_DIR"; cp "$scratch"/*.wav "$scratch"/*.rgb "$CAPTURE_DIR/"; fi

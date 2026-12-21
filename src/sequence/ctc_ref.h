@@ -1,4 +1,4 @@
-// Beta: portable C reference for the multi-digit CTC kernels in src/asm/ctc.asm.
+// Sequence recognition: portable C reference for the multi-digit CTC kernels in src/asm/ctc.asm.
 // Same layouts and semantics as the MASM routines; used for verification only.
 #ifndef CTC_REF_H
 #define CTC_REF_H

@@ -57,11 +57,15 @@ static void prepareCues(void){
         if(GetFileAttributesA(localCues[i])!=INVALID_FILE_ATTRIBUTES)localMask|=1u<<i;
     }
 }
+static void playCue(int id);
 static void cue(int id){
-    static DWORD last;DWORD now=GetTickCount();
+    static ULONGLONG last;ULONGLONG now=GetTickCount64();
     if(!audioEnabled||audioBusy||labBusy)return;
     if((id==FX_TICK||id==FX_SLIDE)&&now-last<65)return;
     last=now;
+    playCue(id);
+}
+static void playCue(int id){
     if(localMask&(1u<<id)){
         played=PlaySoundA(localCues[id],NULL,SND_ASYNC|SND_FILENAME|SND_NODEFAULT);
         if(played)return;

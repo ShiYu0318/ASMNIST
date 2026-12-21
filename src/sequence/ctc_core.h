@@ -1,4 +1,4 @@
-// Beta: multi-digit recognition with a fully convolutional network and CTC.
+// Sequence recognition: multi-digit recognition with a fully convolutional network and CTC.
 // Portable C host code: synthetic data, strip normalization, scheduling, decoding and files.
 // All network arithmetic goes through the KERNEL table (MASM in the app, C for reference).
 #ifndef CTC_CORE_H

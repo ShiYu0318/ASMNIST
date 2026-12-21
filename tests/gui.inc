@@ -16,7 +16,7 @@
     HDC canvas=CreateCompatibleDC(screen);
     SelectObject(canvas,pic);
     #define CAPTURE(name) do { draw(canvas); GdiFlush(); FILE *picOut=fopen(name,"wb"); VERIFY(picOut); fwrite(bits,4,WIDTH*HEIGHT,picOut); fclose(picOut); } while(0)
-    CLICK(362,32);VERIFY(page==0 && frameSource==3 && pointsN==400);
+    CLICK(332,32);VERIFY(page==0 && frameSource==3 && pointsN==400);
     CAPTURE("builder.rgb");
     for(int i=0;i<FX_COUNT;i++){
         int len=makeTone(i);VERIFY(len>44&&len<=sizeof waveBank[i]&&!memcmp(waveBank[i],"RIFF",4));
@@ -28,7 +28,10 @@
     stopCue();
     unsigned detected=localMask;
     for(int i=0;i<FX_COUNT;i++)if(detected&(1u<<i)){
-        Sleep(70);cue(i);VERIFY(played && (localMask&(1u<<i)));stopCue();
+        // Exercise playback without the input-event rate limiter.
+        playCue(i);
+        if(!played || !(localMask&(1u<<i)))fprintf(stderr,"Audio failure: %s\n",localCues[i]);
+        VERIFY(played && (localMask&(1u<<i)));stopCue();
     }
     printf("Local audio mask verified: %03x\n",localMask);
     audioEnabled=0;
@@ -51,7 +54,7 @@
     KEY(VK_DOWN);VERIFY(selected==1&&!draftOK);KEY(VK_UP);VERIFY(selected==0&&draftOK);
     VERIFY(SetKeyboardState(original));KEY(VK_RETURN);VERIFY(controls[focusIndex].x==FIELD_X);
     puts("3D selection, MAC count, type constraint, drag, undo and keyboard reorder passed.");
-    CLICK(470,32);VERIFY(page==1);
+    CLICK(424,32);VERIFY(page==1);
     CAPTURE("live.rgb");
     FOCUS_AT(354,147);KEY(VK_RETURN);VERIFY(layoutView==DETAIL&&selectedTap==4);
     KEY(VK_RIGHT);VERIFY(selectedTap==5);KEY(VK_TAB);
@@ -64,10 +67,10 @@
     VERIFY(frameNumber==1&&layoutView==DETAIL);CLICK(95,751);CLICK(1100,755);
     VERIFY(frameNumber==8&&!playing);CLICK(860,110);
     SendMessage(hwnd,WM_RBUTTONDOWN,0,AT(420,219));
-    VERIFY(page==6&&labTap==4);CLICK(470,32);
+    VERIFY(page==6&&labTap==4);CLICK(424,32);
     FOCUS_AT(354,147);KEY(VK_SPACE);KEY(VK_RETURN);VERIFY(page==6&&labTap==4);
-    CLICK(470,32);CLICK(390,156);VERIFY(selectedTap==-1);CLICK(580,454);VERIFY(page==6&&labTap==-1);
-    CLICK(470,32);
+    CLICK(424,32);CLICK(390,156);VERIFY(selectedTap==-1);CLICK(580,454);VERIFY(page==6&&labTap==-1);
+    CLICK(424,32);
     BYTE initialKeys[256],hotkeys[256];VERIFY(GetKeyboardState(initialKeys));
     memcpy(hotkeys,initialKeys,256);hotkeys[VK_CONTROL]=0x80;VERIFY(SetKeyboardState(hotkeys));
     KEY('5');VERIFY(page==1&&layoutView==COMPARE);
@@ -75,7 +78,7 @@
     VERIFY(SetKeyboardState(initialKeys));
     puts("Ctrl+5 compare, Ctrl+6 Lab, Ctrl+3 overview passed.");
     puts("Monitor detail: keyboard grids, direct gradient, bias, zoom and replay passed.");
-    CLICK(254,32);CAPTURE("dataset.rgb");VERIFY(page==DATA_PAGE&&browseReady);
+    CLICK(240,32);CAPTURE("dataset.rgb");VERIFY(page==DATA_PAGE&&browseReady);
     KEY(VK_TAB);KEY(VK_RIGHT);VERIFY(focusIndex==1);KEY(VK_LEFT);KEY(VK_RETURN);
     for(int split=1;split>=0;split--){
         CLICK(650+split*170,115);VERIFY(splitTest==split);
@@ -92,12 +95,12 @@
         VERIFY(focusIndex<controlCount);
         KEY(VK_RIGHT);KEY(VK_DOWN);KEY(VK_RETURN);
         VERIFY(page==1&&chosenDigit==1&&chosenRow==1&&!memcmp(input,split?testImages[recordId[1][1]]:images[recordId[1][1]],784));
-        CLICK(254,32);
+        CLICK(240,32);
     }
-    CLICK(470,32);CLICK(63,454);FOCUS_AT(LEFT,TOP);
+    CLICK(424,32);CLICK(63,454);FOCUS_AT(LEFT,TOP);
     KEY(VK_RETURN);VERIFY(penMode);KEY(VK_RIGHT);KEY(VK_SPACE);KEY(VK_ESCAPE);
     VERIFY(!penMode&&penX==147&&!example&&ink[140*SIDE+147]);
-    CLICK(362,32);
+    CLICK(332,32);
     #define APPLY() CLICK(1060,748)
     #define NODE(i) do {Control nr=nodeRect(i);CLICK(nr.x+12,nr.y+12);SendMessage(hwnd,WM_LBUTTONUP,0,AT(nr.x+12,nr.y+12));}while(0)
     #define INC(i) CLICK(427,257+53*(i))
@@ -119,12 +122,12 @@
     CLICK(263,327);SendMessage(hwnd,WM_MOUSEMOVE,MK_LBUTTON,AT(399,327));
     SendMessage(hwnd,WM_LBUTTONUP,0,AT(399,327));VERIFY(dragRow==-1&&draftCfg.v[LR]==50);
     CLICK(881,110);VERIFY(!dirty);CLICK(991,110);VERIFY(dirty&&draftCfg.v[LR]==50);
-    CLICK(470,32);CLICK(362,32);VERIFY(dirty&&draftCfg.v[LR]==50);
+    CLICK(424,32);CLICK(332,32);VERIFY(dirty&&draftCfg.v[LR]==50);
     CLICK(1100,111);VERIFY(!dirty&&!memcmp(refTheta,theta,total*4));
     memcpy(input,testImages[0],784);example=1;sourceInfo[0]=0;
     GROUP(2);INC(0);CAPTURE("regularization.rgb");DEC(0);
     VERIFY(!dirty&&frameSource==3);
-    CLICK(530,115);CLICK(470,32);memcpy(input,testImages[0],784);
+    CLICK(530,115);CLICK(424,32);memcpy(input,testImages[0],784);
     puts("Dataset, selectors, drag, keyboard, undo/redo and draft isolation passed.");
     example=1;sourceInfo[0]=0;CLICK(370,506);VERIFY(intMode);CAPTURE("intstudio.rgb");
     VERIFY(qBytes>0&&qBytes<total*4&&classifyNet(input,0)==7);
@@ -137,7 +140,7 @@
     caps&=~1;qDirty=1;
     for(int k=0;k<128;k++)VERIFY(qref[k]==classifyNet(testImages[k],0));
     caps=savedCaps;intMode=0;qDirty=1;
-    CLICK(362,32);VERIFY(page==0&&draftN==3);
+    CLICK(332,32);VERIFY(page==0&&draftN==3);
     FOCUS_AT(FIELD_X,ROW_Y+ROW_H);KEY(VK_RETURN);VERIFY(draft[0].k==5);
     KEY(VK_RETURN);KEY(VK_RETURN);VERIFY(draft[0].k==3);
     CLICK(95,539);VERIFY(draftN==4&&draft[1].k==1);
@@ -156,10 +159,10 @@
     NODE(3);VERIFY(selected==3);
     CAPTURE("editor.rgb");
     APPLY();VERIFY(specCount==5&&depth==6&&page==0&&!dirty);
-    CLICK(470,32);CAPTURE("dense.rgb");
+    CLICK(424,32);CAPTURE("dense.rgb");
     CLICK(415,220);VERIFY(layoutView==DETAIL&&!isConv(focusLayer));
     CLICK(800,506);VERIFY(inspectInput==25);CAPTURE("densezoom.rgb");CLICK(870,109);
-    CLICK(410,220);CLICK(584,453);VERIFY(labTap>=25&&labLayer==focusLayer);CLICK(470,32);
+    CLICK(410,220);CLICK(584,453);VERIFY(labTap>=25&&labLayer==focusLayer);CLICK(424,32);
     // Verify deep stacks, multiple dropout masks, signed activations and replay.
     for(int ai=0;ai<6;ai++){
         V(ACT)=ai;V(BS)=16;fused=0;resetNet();timedBatch(60000);
@@ -169,7 +172,7 @@
         intMode=1;int guess=classifyNet(input,0);VERIFY(guess>=0&&guess<10);
         intMode=0;
     }
-    CLICK(362,32);
+    CLICK(332,32);
     for(int k=0;k<10;k++)CLICK(162,538);
     CLICK(1040,174);VERIFY(selected<7);
     CAPTURE("deep.rgb");FOCUS_AT(1090,155);KEY(VK_RETURN);VERIFY(selected==7);
@@ -189,10 +192,10 @@
     intMode=1;int hq=scoreNet(1,10000,0);intMode=0;
     printf("Stack 6: train %.4fs FP32 %d INT8 %d slots %d bytes %d\n",elapsed,hfp,hq,total,qBytes);
     VERIFY(hfp>8500&&hq>8500);
-    CLICK(362,32);CLICK(693,115);VERIFY(frameSource==4&&depth==6);
-    CLICK(470,32);CLICK(274,755);VERIFY(frameNumber==0);
+    CLICK(332,32);CLICK(693,115);VERIFY(frameSource==4&&depth==6);
+    CLICK(424,32);CLICK(274,755);VERIFY(frameNumber==0);
     CLICK(877,755);VERIFY(frameNumber==1&&scoreNet(1,10000,0)==hfp);
-    CLICK(686,32);VERIFY(page==6&&depth==6);
+    CLICK(608,32);VERIFY(page==6&&depth==6);
     CLICK(1050,390);VERIFY(probeTrial&&probeN==64&&!memcmp(beforeW,theta,total*4));
     CLICK(300,265);CLICK(122,269);CLICK(111,315);CLICK(310,268);VERIFY(labLayer==1&&labIn==1&&labUnit==1);
     CLICK(305,315);VERIFY(labTap==-1);
@@ -222,15 +225,15 @@
     FOCUS_AT(40,351+39*3);KEY(VK_RETURN);VERIFY(labTab==LAB_ERRORS&&actualDigit==3&&caseIndex>=0);
     for(int j=0;j<10;j++)if(j!=3)VERIFY(confusion[3][j]<=confusion[3][outputDigit]);
     puts("Class metrics drill-down passed.");
-    CLICK(470,32);CLICK(274,755);VERIFY(!analysisReady&&!benchmarkReady&&!probeN);
+    CLICK(424,32);CLICK(274,755);VERIFY(!analysisReady&&!benchmarkReady&&!probeN);
     puts("Custom six-layer Lab timings, gradients, confusion, mask and INT8 passed.");
-    CLICK(362,32);CLICK(530,115);CLICK(470,32);
+    CLICK(332,32);CLICK(530,115);CLICK(424,32);
     VERIFY(frameSource==3&&depth==4);
-    CLICK(362,32);CLICK(240,115);APPLY();VERIFY(V(C1)==8&&V(C2)==16);
+    CLICK(332,32);CLICK(240,115);APPLY();VERIFY(V(C1)==8&&V(C2)==16);
     CLICK(360,115);APPLY();VERIFY(V(C1)==16&&V(C2)==32);
     CLICK(1080,40);VERIFY(running);
     CLICK(920,40);VERIFY(!running);
-    CLICK(362,32);CLICK(530,115);CLICK(470,32);
+    CLICK(332,32);CLICK(530,115);CLICK(424,32);
     puts("Stack editing, 16-layer update, 6-layer training/reload, fusion and INT8 OK");
     CLICK(265,755);VERIFY(frameNumber==0);CLICK(1100,755);VERIFY(frameNumber==8);
     VERIFY(classifyNet(input,0)==7);
@@ -240,7 +243,7 @@
     CLICK(953,501);CLICK(1100,501);
     CLICK(420,219);VERIFY(page==1&&layoutView==DETAIL&&selectedOut==0&&selectedTap==4);
     CLICK(590,455);VERIFY(page==6&&labLayer==1&&labUnit==4&&labTap==4&&labIn==1);
-    CLICK(470,32);CLICK(521,229);VERIFY(page==1&&layoutView==DETAIL&&mapSelected&&inspectInput==1&&focusLayer==1&&offsetMap==4);
+    CLICK(424,32);CLICK(521,229);VERIFY(page==1&&layoutView==DETAIL&&mapSelected&&inspectInput==1&&focusLayer==1&&offsetMap==4);
     CLICK(334,631);VERIFY(frameNumber==4&&inspectInput==1);
     CLICK(1154,621);VERIFY(frameNumber==8);
     VERIFY(layoutView==DETAIL);CLICK(860,110);VERIFY(layoutView==OVERVIEW);
@@ -251,7 +254,7 @@
     CLICK(100,509);VERIFY(modeNet==0);
     CLICK(223,452);VERIFY(example);
     CLICK(69,452);VERIFY(!example);
-    CLICK(578,32);VERIFY(charts&&!customTable);CAPTURE("trends.rgb");
+    CLICK(516,32);VERIFY(charts&&!customTable);CAPTURE("trends.rgb");
     CLICK(1040,160);VERIFY(customTable==5);CAPTURE("ranking.rgb");
     VERIFY(trialCount==26);for(int t=1;t<trialCount;t++)VERIFY(trials[t-1].run.hits>=trials[t].run.hits);printf("Ranked %d trials, best %s %d of 2000\n",trialCount,trials[0].run.name,trials[0].run.hits);
     FOCUS_AT(40,248);KEY(VK_RETURN);VERIFY(!charts&&!customTable&&highlightRow==trials[0].index);
@@ -267,16 +270,16 @@
     CLICK(1050,110);VERIFY(customTable==0);
     pageRow=0;draw(canvas);CLICK(930,743);VERIFY(pageRow==13);
     CLICK(770,743);VERIFY(pageRow==0);
-    CLICK(362,32);CLICK(100,114);APPLY();VERIFY(V(C1)==4);
+    CLICK(332,32);CLICK(100,114);APPLY();VERIFY(V(C1)==4);
     INC(0);VERIFY(draft[0].n==8);DEC(0);VERIFY(!dirty);
     V(EP)=1;CLICK(1080,45);VERIFY(running);SendMessage(hwnd,WM_TIMER,3,0);
     CLICK(530,211);VERIFY(layoutView==DETAIL&&running);CLICK(1080,40);VERIFY(hold&&seen);CLICK(855,110);CAPTURE("paused.rgb");CLICK(1080,40);
     while(running) SendMessage(hwnd,WM_TIMER,3,0);
     VERIFY(frameSource==4&&frameLast==1&&hitN>40000);
     memcpy(input,testImages[0],784);example=1;CAPTURE("custom.rgb");
-    CLICK(362,32);CLICK(692,117);VERIFY(frameSource==4 && pointsN==50);CLICK(470,32);CLICK(855,110);VERIFY(page==1&&layoutView==COMPARE);
+    CLICK(332,32);CLICK(692,117);VERIFY(frameSource==4 && pointsN==50);CLICK(424,32);CLICK(855,110);VERIFY(page==1&&layoutView==COMPARE);
     CLICK(90,762);VERIFY(playing);SendMessage(hwnd,WM_TIMER,1,0);VERIFY(frameNumber==1&&!playing);
-    CLICK(470,32);CLICK(95,754);VERIFY(playing);CLICK(95,754);VERIFY(!playing);
+    CLICK(424,32);CLICK(95,754);VERIFY(playing);CLICK(95,754);VERIFY(!playing);
     puts("Studio replay, custom train, pause, resume and reload OK");
     // Exercise the holdout path on Tiny and simulate two non-improving rounds.
     cfg=presets[0];V(EP)=4;V(STOP)=2;V(SCHED)=5;
@@ -289,7 +292,7 @@
     validation(validHits);VERIFY(finishEpoch() && !memcmp(theta,bestW,total*4));
     puts("Holdout scoring, plateau and checkpoint restore passed.");
 
-    CLICK(362,32);CLICK(530,115);CLICK(470,32);CLICK(850,114);
+    CLICK(332,32);CLICK(530,115);CLICK(424,32);CLICK(850,114);
     CLICK(65,453);CLICK(96,200);
     SendMessage(hwnd,WM_MOUSEMOVE,MK_LBUTTON,AT(250,200));
     SendMessage(hwnd,WM_LBUTTONUP,0,AT(143,368));
@@ -299,7 +302,7 @@
     CLICK(819,475);VERIFY(layoutView==DETAIL&&selectedOut==3);KEY(VK_ESCAPE);
     VERIFY(layoutView==COMPARE);
     CLICK(520,690);CLICK(643,690);CLICK(820,690);VERIFY(focusLayer==1&&offsetMap==4&&inspectInput==1);
-    CLICK(686,32);CLICK(470,110);CLICK(100,275);VERIFY(labBusy);
+    CLICK(608,32);CLICK(470,110);CLICK(100,275);VERIFY(labBusy);
     SendMessage(hwnd,WM_TIMER,4,0);VERIFY(evalAt==64);
     CLICK(100,275);VERIFY(!labBusy&&!analysisReady);
     CLICK(100,110);SetWindowTextA(seedEditor,"777");CLICK(1050,442);
@@ -309,20 +312,20 @@
     VERIFY(seen==128&&!probeTrial&&!memcmp(theta,refTheta,total*4));
     CLICK(1080,40);VERIFY(!hold);CLICK(920,40);VERIFY(!running);
     puts("Paused Adam preview and actual step match exactly.");
-    CLICK(362,32);CLICK(100,114);APPLY();CLICK(686,32);
+    CLICK(332,32);CLICK(100,114);APPLY();CLICK(608,32);
     CLICK(1050,390);VERIFY(probeN==50);
     for(int i=0;i<total;i++)VERIFY(fabsf(beforeW[i]-probeRate*sumGrad[i]/50-afterW[i])<1e-6);
-    CLICK(362,32);V(ACT)=2;resetNet();CLICK(686,32);
+    CLICK(332,32);V(ACT)=2;resetNet();CLICK(608,32);
     CLICK(101,650);VERIFY(labTap==-2&&tapSlot(labTap)==layers[0].alpha);
     CLICK(1050,390);VERIFY(probeN==50&&isfinite(sumGrad[tapSlot(labTap)]));
     puts("SGD, bias, PReLU and dense gradient inspection passed.");
-    CLICK(362,32);CLICK(110,115);INC(1);APPLY();CLICK(470,32);
+    CLICK(332,32);CLICK(110,115);INC(1);APPLY();CLICK(424,32);
     VERIFY(layers[0].k==5);CAPTURE("kernel5.rgb");
     SendMessage(hwnd,WM_MOUSEMOVE,0,AT(476,269));VERIFY(hoverPanel==0&&hoverTap==24);
     CAPTURE("hover5.rgb");
     CLICK(476,269);VERIFY(layoutView==DETAIL&&selectedTap==24);
     CAPTURE("zoom5.rgb");CLICK(582,454);VERIFY(page==6&&labTap==24);
-    CLICK(362,32);CLICK(360,115);INC(0);INC(0);
+    CLICK(332,32);CLICK(360,115);INC(0);INC(0);
     VERIFY(dirty&&!draftOK);memcpy(refTheta,theta,total*4);
     APPLY();CLICK(1070,38);VERIFY(!running&&!memcmp(refTheta,theta,total*4));CAPTURE("invalid.rgb");
     VERIFY(SetKeyboardState(hotkeys));KEY('Z');VERIFY(draftOK);KEY('Y');VERIFY(!draftOK);
@@ -330,15 +333,17 @@
     CLICK(1100,110);CLICK(100,114);GROUP(1);INC(4);CLICK(1080,40);
     VERIFY(running&&page==1&&!dirty&&V(EP)==20);CLICK(920,40);VERIFY(!running);
     puts("Invalid draft guard, Ctrl+Z/Y and Apply + train passed.");
-    // Beta page: tab, synthetic sample, drawing and clear.
-    CLICK(720,32);VERIFY(page==BETA_PAGE&&betaLoaded==1);
-    CLICK(230,405);VERIFY(betaSampleMode&&betaHasResult&&betaTruthN>0);
+    // Sequence page: tab, synthetic sample, drawing and clear.
+    CLICK(700,32);VERIFY(page==SEQ_PAGE&&seqReady());
+    CLICK(230,405);VERIFY(seqSampleMode&&seqHasResult&&seqTruthN>0);
     SendMessage(hwnd,WM_LBUTTONDOWN,0,AT(300,190));
     SendMessage(hwnd,WM_MOUSEMOVE,MK_LBUTTON,AT(300,340));
     SendMessage(hwnd,WM_LBUTTONUP,0,AT(300,345));
-    VERIFY(!betaSampleMode&&betaPtN>0&&betaHasResult&&!betaDrawing);
-    CLICK(88,405);VERIFY(!betaPtN&&!betaHasResult);
-    VERIFY(SetKeyboardState(hotkeys));KEY('1');VERIFY(page==DATA_PAGE);KEY('7');VERIFY(page==BETA_PAGE);
+    VERIFY(!seqSampleMode&&seqPtN>0&&seqHasResult&&!seqDrawing);
+    CLICK(88,405);VERIFY(!seqPtN&&!seqHasResult);
+    VERIFY(SetKeyboardState(hotkeys));KEY('1');VERIFY(page==DATA_PAGE);KEY('7');VERIFY(page==SEQ_PAGE);
     VERIFY(SetKeyboardState(initialKeys));
-    puts("Beta CTC page, sample, drawing and Ctrl+7 passed.");
+    KEY('R');VERIFY(seqSampleMode&&seqHasResult);
+    KEY('C');VERIFY(!seqHasResult&&!seqSampleMode);
+    puts("Sequence sample, drawing, Ctrl+7, R and C passed.");
     return 0;

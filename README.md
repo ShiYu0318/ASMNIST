@@ -2,7 +2,7 @@
   <img src="assets/logo/asmnist.svg" alt="ASMNIST" width="360">
 </p>
 
-<h1 align="center">ASMNIST：以 x86 組合語言實作之可自訂架構卷積神經網路訓練、實驗與分析系統應用於 MNIST 手寫數字辨識</h1>
+<h1 align="center">以 x86 組合語言實作可自訂神經網路架構的 MNIST 視覺辨識實驗與分析系統</h1>
 
 <p align="center">
   <b>A Configurable CNN Training, Experimentation and Analysis System in x86 Assembly for MNIST Handwritten Digit Recognition</b>
@@ -24,7 +24,7 @@
 
 ASMNIST lets you build a convolutional neural network layer by layer, train it on all 60,000 MNIST images, then draw a digit and replay how every epoch saw it. You can inspect weights and feature maps, check gradients numerically, compare scalar, SIMD, fused and INT8 paths, and trace each test error back to the original image.
 
-Every piece of CNN arithmetic is handwritten 32-bit x86 MASM: normalization, forward and backward passes, optimizers, data augmentation, fused operators and INT8 inference. A C host handles only the Win32 interface, scheduling, visualization and file I/O.
+The configurable single-digit CNN uses handwritten 32-bit x86 MASM for normalization, forward and backward passes, optimizers, data augmentation, fused operators and INT8 inference. The C host manages Win32, scheduling and files. For Sequence it also synthesizes strips, normalizes strokes and decodes network output.
 
 ## Highlights
 
@@ -47,7 +47,7 @@ Every piece of CNN arithmetic is handwritten 32-bit x86 MASM: normalization, for
 
 ## Quick start (Windows)
 
-1. Download `ASMNIST-v1.0.0-Windows-x86.zip` from [Releases](https://github.com/ShiYu0318/ASMNIST/releases/latest).
+1. Download `ASMNIST-v1.1.0-Windows-x86.zip` from [Releases](https://github.com/ShiYu0318/ASMNIST/releases/latest).
 2. Extract the entire archive into a writable folder. Keep `ASMNIST.exe` next to `data/` and `models/`.
 3. Run `ASMNIST.exe`. It needs Windows with 32-bit x86 support and SSE2 and works offline. The archive includes the MNIST data and a trained model.
 
@@ -59,13 +59,17 @@ Every piece of CNN arithmetic is handwritten 32-bit x86 MASM: normalization, for
 | `Ctrl+4` | **Analysis** | Read the saved study and custom logs. Check whether *Study* or *Custom* is selected. |
 | `Ctrl+5` | **Compare** | Compare four channels per layer. Press `Esc` to return. |
 | `Ctrl+6` | **Lab** | Preview gradients, benchmark scalar and SIMD paths, and evaluate all 10,000 test digits. Compare FP32 with INT8 and mask parts of misclassified digits. |
-| `Ctrl+7` | **Beta** | Write several digits in one row and read them all at once (CTC). |
+| `Ctrl+7` | **Sequence** | Write several digits in one row and read them all at once (CTC). |
 
 `Tab` and `Shift+Tab` move focus, the arrow keys navigate, and Enter activates the focused control. `M` mutes the synthesized UI sounds. See the full [user guide (中文)](docs/Guide.md) for all controls.
 
-## Beta: multi-digit recognition
+## Sequence: multi-digit recognition
 
-The **Beta** tab (`Ctrl+7`) reads a whole row of up to six handwritten digits at once with a fully convolutional network trained with **CTC loss**, without segmenting the digits first. Convolution, pooling, the CTC forward-backward pass and Adam are hand-written MASM in `src/asm/ctc.asm`; the model is trained on MNIST digits stitched into synthetic strings. Details, results and limitations: [docs/Beta.md](docs/Beta.md).
+The **Sequence** tab (`Ctrl+7`) reads a whole row of up to six handwritten digits at once with a fully convolutional network trained with **CTC loss**, without segmenting the digits first. Convolution, pooling, the CTC forward-backward pass and Adam are hand-written MASM in `src/asm/ctc.asm`; the model is trained on MNIST digits stitched into synthetic strings. Details, results and limitations: [docs/Sequence.md](docs/Sequence.md).
+
+Use **R** for a synthetic example or **C** to clear. Sequence uses its own fixed architecture and weights in models/ctc.bin. On 3,000 synthetic test strings (500 per length) it read **2,887 exactly (96.23%)** with a **1.10% character error rate**. Freehand accuracy has not been measured.
+
+![Sequence](docs/figures/sequence.png)
 
 ## Architecture
 
@@ -73,9 +77,11 @@ The **Beta** tab (`Ctrl+7`) reads a whole row of up to six handwritten digits at
 flowchart LR
     subgraph Host["C host (Win32)"]
         UI["UI pages<br/>src/ui, src/lab"] --> Session["Session and I/O<br/>src/core"]
+        Seq["Sequence / src/sequence"]
         CLI["Command line<br/>src/cli.h"] --> Session
     end
     subgraph MASM["Hand-written x86 MASM (src/asm)"]
+        CTC["ctc.asm / CNN + CTC + Adam"]
         Studio["studio32.asm<br/>layers, forward/backward, loss"]
         Engine["engine.asm<br/>dense, pooling, softmax, optimizers"]
         Fast["fastmath.asm<br/>SSE2 exp, ELU/SiLU/GELU"]
@@ -84,6 +90,7 @@ flowchart LR
         Aug["augment.asm<br/>affine, elastic, deskew"]
         Ctrl["controller.asm<br/>threads, early stop, studies"]
     end
+    Seq --> CTC
     Session -- "layer descriptors, batches" --> Ctrl
     Ctrl --> Studio
     Studio --> Engine & Fast & Fusion & Int8 & Aug
@@ -115,6 +122,9 @@ ASMNIST.exe train 318   :: retrain the current architecture with seed 318
 ASMNIST.exe verify      :: numerical gradients and path consistency checks
 ASMNIST.exe reference   :: 26-config pilot study + full retrain (reference.*)
 ASMNIST.exe study       :: same sweep, replaces study.*
+ASMNIST.exe ctc-check   :: MASM vs C
+ASMNIST.exe ctc-test    :: 3,000 synthetic strings
+ASMNIST.exe ctc-train 20 318   :: overwrites models/ctc.bin and models/ctc.csv
 ASMNIST.exe compare     :: re-measure the four inference paths
 ```
 
@@ -184,6 +194,10 @@ ASMNIST/
 - [Experiment report (中文)](docs/Analysis.md) covers inference paths, full training, the pilot study, the MASM optimization history and method coverage.
 - [Course report (PDF)](docs/latex/report.pdf) and [slides (PDF)](docs/latex/slides.pdf).
 - [Offline walkthrough](docs/Demo.html). Download the file and open it in a browser.
+
+## AI usage
+
+ChatGPT, OpenAI Codex and Claude Code helped generate and debug MASM and C code, optimize kernels, run tests and prepare documentation. Claude Code assisted with the Sequence network, CTC implementation and training workflow. Recognition runs locally.
 
 ## Author
 

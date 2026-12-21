@@ -1,20 +1,31 @@
-// Beta: compares every MASM kernel of src/asm/ctc.asm with the C reference on random data.
+// Sequence recognition: compares every MASM kernel of src/asm/ctc.asm with the C reference on random data.
 // Used by "ASMNIST.exe ctc-check" and by the native test harness.
 #ifndef CTC_VERIFY_H
 #define CTC_VERIFY_H
 #include "ctc_core.h"
 static unsigned vSeed=12345;
 static float rnd(void){return ctcRange(&vSeed,-1,1);}
-static double maxDiff(const float *a,const float *b,int n){double m=0;for(int i=0;i<n;i++){double d=fabs(a[i]-b[i])/(1+fabs(b[i]));if(d>m)m=d;}return m;}
+static double maxDiff(const float *a,const float *b,int n){double m=0;for(int i=0;i<n;i++){double d=fabs(a[i]-b[i])/(1+fabs(b[i]));if(!isfinite(d))return INFINITY;if(d>m)m=d;}return m;}
 static float *fill(int n){float *p=alignedAlloc(4*n+64);for(int i=0;i<n;i++)p[i]=rnd();return p;}
 static float *copy(const float *s,int n){float *p=alignedAlloc(4*n+64);memcpy(p,s,4*n);return p;}
 static int vFailures;
-static void report(const char *what,double d,double tol){printf("%-34s max rel diff %.3g %s\n",what,d,d<=tol?"ok":"FAIL");vFailures+=d>tol;}
+static void report(const char *what,double d,double tol){printf("%-34s max rel diff %.3g %s\n",what,d,d<=tol?"ok":"FAIL");vFailures+=!(d<=tol);}
 
 static int ctcKernelCheck(void){
     vFailures=0;vSeed=12345;ctcLayout();
 
-    ctcLayout();
+    double worst=0;
+    // A blank separates adjacent identical digits. The padded logit must never win.
+    {
+        float z[FRAMES*CTC_STRIDE]={0};CtcResult decoded;
+        for(int t=0;t<FRAMES;t++){
+            z[t*CTC_STRIDE+(t==0||t==1||t==3?4:CTC_BLANK)]=8;
+            z[t*CTC_STRIDE+CTC_CLASSES]=99;
+        }
+        ctcDecode(z,&decoded);
+        report("greedy 44 and padded channel",!(decoded.n==2&&decoded.digit[0]==4&&decoded.digit[1]==4&&
+            decoded.start[0]==0&&decoded.end[0]==1&&decoded.start[1]==3),0);
+    }
     for(int l=0;l<CTC_LAYERS;l++){
         const ConvShape *s=&ctcConv[l];
         int ni=s->H*s->W*s->C,no=s->Ho*s->Wo*s->K,nw=s->kh*s->kw*s->C*s->K;
@@ -47,7 +58,7 @@ static int ctcKernelCheck(void){
         for(int i=0;i<FRAMES*CTC_STRIDE;i++)z[i]=rnd()*(trial%3+1)*3;
         float l1=refCtc(z,T,label,L,g1),l2=ctcLoss(z,T,label,L,g2);
         double d=fabs(l1-l2)/(1+fabs(l1))+maxDiff(g2,g1,FRAMES*CTC_STRIDE);
-        static double worst;if(d>worst)worst=d;
+        if(!isfinite(d))worst=INFINITY;else if(d>worst)worst=d;
         if(trial==199)report("ctc loss + gradient (200 cases)",worst,1e-4);
     }
     {   // infeasible: 6 identical digits need 11 frames

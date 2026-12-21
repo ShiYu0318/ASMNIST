@@ -1,15 +1,17 @@
-# Beta：多位數手寫辨識（全卷積網路 + CTC）
+# Sequence：多位數序列辨識（全卷積網路 + CTC）
 
-> 這是 `beta/ctc` 分支的實驗功能。原本的單一數字模型、六個分頁的既有操作與 `models/study.*` 都沒有改動。
-
-Beta 分頁（`Ctrl+7`）提供一張寬畫布，可以由左到右寫一串數字（最多六位），模型會一次讀出整串，不需要先把數字切開。網路的卷積、池化、CTC 損失與梯度、Adam 更新全部在新的 `src/asm/ctc.asm` 以手寫 32 位元 MASM 實作；C 負責介面、合成資料、筆跡正規化、排程、解碼顯示與檔案。
+Sequence 分頁（`Ctrl+7`）提供一張寬畫布，可以由左到右寫一串數字（最多六位），模型會一次讀出整串，不需要先把數字切開。網路的卷積、池化、CTC 損失與梯度、Adam 更新全部在新的 `src/asm/ctc.asm` 以手寫 32 位元 MASM 實作；C 負責介面、合成資料、筆跡正規化、排程、解碼顯示與檔案。
 
 ## 使用方式
 
-1. 切到 **Beta** 分頁（或 `Ctrl+7`）。
+1. 切到 **Sequence** 分頁（或 `Ctrl+7`）。
 2. 在上方黑色畫布由左到右寫數字，放開滑鼠就會辨識。字的大小不拘，程式會把筆跡重新描成和 MNIST 相近的粗細。
 3. **Synthetic sample** 從 MNIST 測試集拼一串隨機數字，旁邊顯示正確答案，可以直接比較。
 4. 下方左側是實際送進網路的 28 × 128 輸入，以及 32 個時間步、11 類（0–9 與空白）的機率熱圖；紅線標出每個解碼出的數字落在哪幾個時間步。右側是辨識結果與每一位的信心。
+
+按 **R** 重抽，按 **C** 清除。重複數字必須由 blank 隔開。例如 4、4、blank、4 解碼為 44。每位顯示該段內的最高單步機率，並非整串正確率。此模型與 Model 編輯器的單字元模型分開。
+
+![畫布筆跡與解碼](figures/sequence-ink.png)
 
 ## 模型
 
@@ -58,10 +60,10 @@ MNIST 沒有多位數資料，所以每一步都即時合成：從訓練集隨�
 
 ## 驗證
 
-- `ASMNIST.exe ctc-check`：在 exe 裡用隨機資料逐一比對每個 MASM 核心（五層卷積前向／反向、四個池化、200 組 CTC 損失與梯度、Adam、加總）和 C 參考實作（`src/beta/ctc_ref.h`）。卷積前向因加法順序不同有 1e-5 以內的差異，其餘完全相同。
-- `tests/beta/ctc_host.c check`：以中央差分驗證整個網路的解析梯度。
-- `tests/beta/masm2gas.py`：把 `ctc.asm` 這個子集的 MASM 語法逐行轉成 GNU as 的 Intel 語法，讓同一串指令能在 32 位元 Linux 上原生執行測試與訓練。隨附的 `models/ctc.bin` 就是用這串 MASM 指令訓練出來的。
-- `make gui-test` 新增 Beta 分頁的介面回歸測試（分頁、合成樣本、手寫、清除、`Ctrl+7`）。
+- `ASMNIST.exe ctc-check`：在 exe 裡用隨機資料逐一比對每個 MASM 核心（五層卷積前向／反向、四個池化、200 組 CTC 損失與梯度、Adam、加總）和 C 參考實作（`src/sequence/ctc_ref.h`）。最大歸一化差異為前向 1.04e-5、輸入梯度 3.85e-6，指標為絕對差除以 (1 + 參考值的絕對值)。200 組 CTC 損失與梯度均一致。
+- `tests/sequence/ctc_host.c check`：以中央差分驗證整個網路的解析梯度。
+- `tests/sequence/masm2gas.py`：把 `ctc.asm` 這個子集的 MASM 語法逐行轉成 GNU as 的 Intel 語法，讓同一串指令能在 32 位元 Linux 上原生執行測試與訓練。隨附的 `models/ctc.bin` 就是用這串 MASM 指令訓練出來的。
+- `make gui-test` 新增 Sequence 分頁的介面回歸測試（分頁、合成樣本、手寫、清除、`Ctrl+7`）。
 
 ## 指令
 
@@ -78,11 +80,11 @@ Mac 開發環境對應 `make ctc-train EPOCHS=20 SEED=318`、`make ctc-test`、`
 | 檔案 | 內容 |
 |---|---|
 | `src/asm/ctc.asm` | 卷積前向／反向、ReLU＋池化、CTC 損失與梯度（x87）、Adam、梯度加總（SSE） |
-| `src/beta/ctc_core.h` | 模型形狀、初始化、合成資料、長條正規化、解碼、存讀檔 |
-| `src/beta/ctc_train.h` | 多執行緒訓練與評估 |
-| `src/beta/ctc_ref.h`、`ctc_verify.h` | C 參考實作與比對 |
-| `src/beta/beta.h` | Beta 分頁、筆跡重描、命令列 |
-| `tests/beta/` | 原生測試主程式、MASM→GAS 轉換器、核心比對 |
+| `src/sequence/ctc_core.h` | 模型形狀、初始化、合成資料、長條正規化、解碼、存讀檔 |
+| `src/sequence/ctc_train.h` | 多執行緒訓練與評估 |
+| `src/sequence/ctc_ref.h`、`ctc_verify.h` | C 參考實作與比對 |
+| `src/sequence/sequence.h` | Sequence 分頁、筆跡重描、命令列 |
+| `tests/sequence/` | 原生測試主程式、MASM→GAS 轉換器、核心比對 |
 | `models/ctc.bin`、`models/ctc.csv` | 訓練好的權重與逐 epoch 紀錄 |
 
 ## 限制

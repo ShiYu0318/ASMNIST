@@ -1,4 +1,4 @@
-// Beta: training and evaluation loop for the CTC model. The host supplies
+// Sequence recognition: training and evaluation loop for the CTC model. The host supplies
 // ctcParallel (thread fan-out), ctcClock (seconds) and the MNIST arrays.
 #ifndef CTC_TRAIN_H
 #define CTC_TRAIN_H

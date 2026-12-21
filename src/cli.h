@@ -74,8 +74,8 @@ static int consoleCommand(int argc,char **argv){
         puts("Study INT8 dispatch and SSE2 reference: identical classes on 10000 images");
         return 0;
     }
-    if(argc>1&&!strncmp(argv[1],"ctc-",4)){int r=betaCommand(argc,argv);if(r!=2)return r;}
+    if(argc>1&&!strncmp(argv[1],"ctc-",4)){int r=seqCommand(argc,argv);if(r!=2)return r;}
     fputs("Usage: ASMNIST.exe [run|train [seed]|test|analyze|verify|study|compare|reference]\n"
-          "       ASMNIST.exe [ctc-train [epochs [seed]]|ctc-test|ctc-check]   (beta)\n",stderr);
+          "       ASMNIST.exe [ctc-train [epochs [seed]]|ctc-test|ctc-check]\n",stderr);
     return 2;
 }
