@@ -14,96 +14,147 @@
 \node[anchor=north east,inner sep=0pt,font=\small,text=slate] at (15.22,.4) {ASMNIST\quad #2\,/\,5};
 \atxy{.76}{.99}{\lettering{17.5}{20}\bfseries #3}
 \draw[sky,line width=.65pt] (.78,1.87)--(15.22,1.87);}
-
+\newcommand{\startpage}{\centering\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1cm,y=-1cm,>=stealth]}
+\newcommand{\ruleat}[3]{\draw[navy!24](#1,#3)--(#2,#3);}
+\newcommand{\labelat}[3]{\node[font=\small,inner sep=0pt] at (#1,#2){#3};}
+\newcommand{\tensor}[6]{
+\begin{scope}[shift={(#1,#2)}]
+\foreach \i in {0,...,#5}{
+\filldraw[fill=#6!13,draw=#6,thin] ({-.5*#3+(\i-#5/2)*.069},{-.5*#4+.09})--++(#3,-.18)--++(0,#4)--++(-#3,.18)--cycle;}
+\end{scope}}
 \begin{document}
 \begin{frame}[plain]
 \centering\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1cm,y=-1cm,>=stealth]
-\atxy{.8}{.58}{\smallnote{NATIONAL CENTRAL UNIVERSITY\quad / \quad Assembly Language and System Programming}}
-\draw[sky,line width=.7pt] (.8,1.07)--(15.2,1.07);
-\atxy{.75}{1.62}{\lettering{34}{38}\brand}
-\atxy{.79}{3.15}{\lettering{14}{19}\bfseries 以 x86 組合語言實作\\[3pt]\lettering{14}{19}\bfseries 可自訂神經網路架構的\\[3pt]\lettering{14}{19}\bfseries MNIST 視覺辨識實驗與分析系統}
-\atxy{.8}{5.57}{\lettering{11.5}{15}\bfseries\color{sky} Handwritten digit recognition in 32-bit MASM}
-\atxy{.8}{6.21}{Train a CNN and read strings of up to six digits.}
-\atxy{10.74}{1.65}{\includegraphics[width=4.46cm,trim=40bp 380bp 880bp 144bp,clip]{../figures/epoch8.png}}
-\atxy{10.74}{6.34}{\smallnote{Monitor input, drawn by hand}}
-\draw[navy!30] (.8,7.09)--(15.2,7.09);
-\atxy{.8}{7.60}{\bfseries 黃士育\quad\normalfont \studentA\qquad\bfseries 許家睿\quad\normalfont \studentB}
-\node[anchor=north east,inner sep=0pt,text=sky,font=\bfseries] at (15.2,7.60) {Live demonstration};
+\atxy{.78}{.49}{\smallnote{NATIONAL CENTRAL UNIVERSITY\qquad Assembly Language and System Programming}}
+\node[anchor=east,text=sky,font=\small\bfseries] at (15.32,.62){Live demonstration};
+\draw[sky,thick](.78,1)--(15.22,1);
+\atxy{.73}{1.54}{\lettering{30}{31}\brand}
+\atxy{.78}{2.98}{\lettering{13.2}{16}\bfseries 以 x86 組合語言實作\\[3pt]\lettering{13.2}{16}\bfseries 可自訂神經網路架構的\\[3pt]\lettering{13.2}{16}\bfseries MNIST 視覺辨識實驗與分析系統}
+\atxy{.78}{5.01}{\small\color{sky}A Configurable Deep Learning System Built\\[1pt]\small\color{sky}from Scratch in 32-bit x86 Assembly}
+\atxy{.78}{6.04}{\bfseries 黃士育\qquad 許家睿}
+\atxy{7.75}{1.45}{\includegraphics[width=7.47cm]{../figures/epoch8.png}}
+\ruleat{.78}{15.22}{6.88}
+\foreach \x/\val/\descr in {.78/99.40\%/MNIST digits with deskew,5.78/96.23\%/Synthetic strings (exact match),11.23/4.06×/Pro inference (SSE speedup)}{
+\atxy{\x}{7.19}{\lettering{17}{18}\heading{\val}}
+\atxy{\x}{8.04}{\small\descr}}
 \end{tikzpicture}
 \end{frame}
 \begin{frame}[plain]
 \centering\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1cm,y=-1cm,>=stealth]
-\hdr{DATASET AND MODEL}{2}{From one digit to ten class probabilities}
-\atxy{.78}{2.30}{\heading{Pro model}}
-\atxy{3.3}{2.31}{\smallnote{60,000 training images\qquad 10,000 test images\qquad 758,592 multiply-accumulates per image}}
-\foreach \x/\size/\depth/\name/\shape/\op in {1.74/1.39/0/Input/28 × 28 × 1/Grayscale,4.81/1.12/5/Conv 1/13 × 13 × 16/ReLU + max pool,7.92/.88/9/Conv 2/5 × 5 × 32/ReLU + max pool,11.06/.56/4/Dense/128 units/800 inputs,14.13/.38/0/Softmax/10 classes/Digits 0 to 9}{
-\foreach \j in {0,...,\depth}{
-\pgfmathsetmacro{\xx}{\x-.5*\size+.085*(\j-.5*\depth)}
-\filldraw[fill=sky!13,draw=sky,line width=.45pt] (\xx,4.06+.7*\size)--++(\size,-.4*\size)--++(0,-\size)--++(-\size,.4*\size)--cycle;}
-\node[font=\bfseries] at (\x,5.57){\name};
-\node at (\x,6.09){\shape};
-\node[font=\small,text=slate] at (\x,6.60){\op};}
-\foreach \x in {1.74,4.81,7.92,11.06}{\draw[->,line width=.8pt,sky] (\x+.99,4.06)--(\x+2.08,4.06);}
-\draw[navy!30] (.78,7.19)--(15.22,7.19);
-\atxy{.78}{7.58}{\heading{Model editor}}
-\atxy{3.43}{7.58}{Editing a layer updates tensor shapes, weight storage\\and operation counts before training starts.}
+\hdr{SYSTEM ARCHITECTURE}{2}{How a training run reaches the CPU}
+\foreach \y/\name/\a/\b in {
+2.28/Windows interface/Dataset\quad Model\quad Monitor\quad Analysis\quad Lab\quad Sequence/{},
+3.72/Runtime in C/{IDX loading, model configuration, worker threads}/{Checkpoints, plotting and greedy sequence decoding},
+5.38/32-bit MASM kernels/{Convolution, pooling, dense layers and backpropagation}/{Cross-entropy, CTC loss, optimizers and INT8 inference},
+7.08/x86 execution/SSE and SSE2 for packed arithmetic\quad SSSE3 for INT8/x87 floating-point operations in CTC}{
+\fill[ice](.78,\y) rectangle (9.57,\y+.50);
+\atxy{.94}{\y+.09}{\heading{\name}}
+\atxy{.94}{\y+.63}{\small\a}
+\atxy{.94}{\y+1.02}{\small\b}}
+\foreach \y in {3.72,5.38,7.08}{\draw[->,thick,sky](9.24,\y-.39)--(9.24,\y+.21);}
+\atxy{10.13}{2.32}{\bfseries Configurable digit CNN}
+\foreach \y/\a/\b in {3/Activations/6 functions,3.65/Optimizers/3 methods,4.30/Learning rate/6 schedules,4.95/Inference/FP32 or INT8}{
+\ruleat{10.13}{15.22}{\y-.14}
+\atxy{10.13}{\y}{\small\a}
+\node[anchor=north east,inner sep=0pt,font=\small\bfseries,text=sky] at (15.22,\y){\b};}
+\atxy{10.13}{5.63}{\small SGD, momentum or Adam\\[3pt]\small Dropout, L2 and label smoothing}
+\ruleat{10.13}{15.22}{6.73}
+\atxy{10.13}{7.02}{\bfseries Sequence}
+\atxy{10.13}{7.56}{\small A separate, fixed convolutional\\[2pt]\small network reads a full line of digits.}
 \end{tikzpicture}
 \end{frame}
 \begin{frame}[plain]
 \centering\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1cm,y=-1cm,>=stealth]
-\hdr{MONITOR AND ANALYSIS}{3}{How the CNN learns from each batch}
-\foreach \x/\label/\op in {1.81/Forward pass/Convolution,4.92/Prediction/Softmax,8.04/Loss/Cross-entropy,11.16/Backward pass/Gradients,14.18/Update/Adam}{
-\node[font=\small\bfseries] at (\x,2.61){\label};
-\node[font=\small,text=slate] at (\x,3.15){\op};}
-\foreach \x in {1.81,4.92,8.04,11.16}{\draw[->,sky,thick](\x+1.28,2.61)--(\x+1.79,2.61);}
-\draw[->,sky] (14.18,3.49)--(14.18,3.79)--node[midway,fill=white,font=\footnotesize]{Next batch of 64 images}(1.81,3.79)--(1.81,3.49);
-\atxy{.8}{4.39}{\heading{Training loss by epoch}}
-\begin{scope}[shift={(1.73,7.70)},x=.76cm,y=8.5cm]
-\foreach \v in {0.0,0.1,0.2,0.3}{\draw[navy!17] (0,\v)--(7.3,\v);\node[left,font=\footnotesize,text=slate] at (0,\v){\v};}
-\draw[sky,line width=1.35pt] plot coordinates {(0,.257380)(1,.098713)(2,.075029)(3,.063200)(4,.053768)(5,.044973)(6,.041842)(7,.038657)};
-\foreach \i/\v in {1/.257380,2/.098713,3/.075029,4/.063200,5/.053768,6/.044973,7/.041842,8/.038657}{
-\fill[sky] (\i-1,\v) circle[radius=1.6pt];\node[below,font=\footnotesize] at (\i-1,0){\i};}
-\node[right,font=\small,text=sky] at (.05,.255){0.2574};
-\node[above,font=\small,text=sky] at (6.85,.053){0.0387};
+\hdr{NETWORK DESIGN AND TRAINING}{3}{One prediction per digit or 32 per line}
+\atxy{.78}{2.13}{\heading{Pro\quad Single digit}}
+\node[anchor=east,font=\small,text=slate] at (15.32,2.28){108,876 FP32 slots\qquad Cross-entropy};
+\foreach \x/\w/\h/\n/\t/\d in {1.68/.91/.96/0/Input/28×28×1,4.68/.75/.78/4/Conv + pool/13×13×16,7.76/.49/.54/8/Conv + pool/5×5×32,10.92/.20/.73/3/Dense/800 to 128,14.10/.18/.56/0/Softmax/10 classes}{
+\tensor{\x}{3.21}{\w}{\h}{\n}{sky}
+\labelat{\x}{4.03}{\bfseries\t}
+\labelat{\x}{4.43}{\d}}
+\foreach \x in {1.68,4.68,7.76,10.92}{\draw[->,sky,thick](\x+.77,3.21)--(\x+2.28,3.21);}
+\ruleat{.78}{15.22}{4.78}
+\atxy{.78}{4.97}{\heading{Sequence\quad One to six digits}}
+\node[anchor=east,font=\small,text=slate] at (15.32,5.12){116,716 FP32 slots\qquad CTC loss};
+\foreach \x/\w/\h/\n/\d in {1.68/1.65/.50/0/28×128×1,4.22/1.29/.48/3/14×64×16,6.72/1.07/.42/5/7×32×32,9.22/.99/.32/7/3×32×64,11.72/.92/.20/9/1×32×96,14.22/1.14/.38/1/32×11 logits}{
+\tensor{\x}{5.90}{\w}{\h}{\n}{navy}
+\labelat{\x}{6.56}{\d}}
+\foreach \x in {1.68,4.22,6.72,9.22,11.72}{\draw[->,sky,thick](\x+.96,5.90)--(\x+1.57,5.90);}
+\atxy{.78}{6.98}{\small Greedy decoding\qquad\texttt{- 1 1 - 4 4 - 7 7 - 3 -}\quad$\rightarrow$\quad\texttt{- 1 - 4 - 7 - 3 -}\quad$\rightarrow$\quad\heading{1473}}
+\fill[ice](.78,7.68) rectangle (15.22,8.49);
+\labelat{8}{8.08}{\heading{Training}\quad Prepare batch\quad$\rightarrow$\quad Forward\quad$\rightarrow$\quad Loss\quad$\rightarrow$\quad Backpropagate\quad$\rightarrow$\quad Adam update}
+\end{tikzpicture}
+\end{frame}
+\begin{frame}[plain]
+\centering\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1cm,y=-1cm,>=stealth]
+\hdr{ASSEMBLY AND EXPERIMENTS}{4}{SSE cuts Pro inference time by 75\%}
+\atxy{.78}{2.15}{\heading{SIMD convolution}\quad\smallnote{ctc.asm, lines 97--101}}
+\foreach \i/\op/\args in {0/movss/{xmm1,DWORD PTR [esi]},1/shufps/{xmm1,xmm1,0},2/movups/{xmm4,[edi]},3/mulps/{xmm1,xmm4},4/addps/{xmm0,xmm1}}{
+\atxy{.78}{2.74+\i*.37}{\small\ttfamily\color{sky}\op}
+\atxy{1.96}{2.74+\i*.37}{\small\ttfamily\args}}
+\foreach \i in {0,1,2,3}{
+\foreach \row/\v in {0/x,1/w_\i,2/s_\i}{
+\fill[ice](5.52+\i*.55,2.69+\row*.62) rectangle ++(.51,.45);
+\labelat{5.78+\i*.55}{2.915+\row*.62}{$\v$}}}
+\labelat{6.60}{3.18}{\tiny$\times$}
+\labelat{6.60}{3.82}{\tiny$+$}
+\atxy{.78}{4.66}{\smallnote{One input broadcast across four FP32 weights and sums.}}
+\atxy{8.30}{2.15}{\heading{Pro latency}\quad\smallnote{Median of five paired runs, M5 / Wine}}
+\foreach \y/\name/\t/\v/\gain/\fracn in {2.75/Inference/293.42/72.33/4.06/.2465,3.67/Training/9.447/5.775/1.64/.6113}{
+\atxy{8.30}{\y}{\small\name}
+\fill[slate!42](10.05,\y) rectangle ++(2.40,.21);
+\fill[sky](10.05,\y+.32) rectangle ++(2.40*\fracn,.21);
+\atxy{12.61}{\y-.05}{\smallnote{\t}}
+\atxy{12.61}{\y+.27}{\small\color{sky}\v}
+\atxy{14.13}{\y+.12}{\heading{\gain×}}}
+\atxy{8.30}{4.66}{\smallnote{Scalar / \textcolor{sky}{SSE}\quad Inference in $\mu$s per digit, training in ms per batch of 64.}}
+\ruleat{.78}{15.22}{5.16}
+\atxy{.78}{5.41}{\heading{Learning curves}}
+\atxy{8.30}{5.41}{\heading{Test results}\quad\smallnote{10,000 digits or 3,000 synthetic strings}}
+\foreach \y/\a/\b in {6.02/Original CNN/96.53\%,6.48/Pro\quad FP32 and INT8/{99.34\% / 99.38\%},6.94/Pro with deskew/99.40\%,7.59/Sequence\quad Exact match/96.23\%,8.05/Character error rate/1.10\%}{
+\atxy{8.30}{\y}{\small\a}
+\node[anchor=north east,inner sep=0pt,font=\small\bfseries,text=sky] at (15.22,\y){\b};}
+\ruleat{8.30}{15.22}{7.39}
+\begin{scope}[shift={(0.78,6.51)}]
+\labelat{.99}{-.35}{\small Pro loss}
+\foreach \y in {0,.59,1.18}{\draw[navy!18](0,\y)--(1.98,\y);}
+\draw[sky,line width=1pt] (0.0000,0.0953)--(0.2829,0.7640)--(0.5657,0.8638)--(0.8486,0.9137)--(1.1314,0.9534)--(1.4143,0.9905)--(1.6971,1.0037)--(1.9800,1.0171);
+\labelat{.99}{1.48}{\smallnote{0.257 $\to$ 0.039}}
 \end{scope}
-\atxy{.8}{8.28}{\smallnote{Pro model, mean training cross-entropy per epoch}}
-\atxy{8.41}{4.39}{\heading{Inside the MASM kernel}}
-\atxy{8.41}{5.06}{\texttt{SHUFPS} copies one input to four lanes.\\[3pt]\texttt{MULPS} multiplies it by four weights.\\[3pt]\texttt{ADDPS} updates four output sums.}
-\atxy{8.41}{6.96}{\bfseries Scalar\quad 293.42 $\mu$s\qquad SSE\quad 72.33 $\mu$s}
-\atxy{8.41}{7.65}{\smallnote{Median inference time per image, five paired runs}\\\smallnote{of 64 images on Apple M5 under Wine.}}
+\begin{scope}[shift={(3.21,6.51)}]
+\labelat{.99}{-.35}{\small Train acc.}
+\foreach \y in {0,.59,1.18}{\draw[navy!18](0,\y)--(1.98,\y);}
+\draw[sky,line width=1pt] (0.0000,0.9446)--(0.2829,0.3637)--(0.5657,0.2708)--(0.8486,0.2334)--(1.1314,0.1956)--(1.4143,0.1595)--(1.6971,0.1499)--(1.9800,0.1443);
+\labelat{.99}{1.48}{\smallnote{92.0 $\to$ 98.8\%}}
+\end{scope}
+\begin{scope}[shift={(5.64,6.51)}]
+\labelat{.99}{-.35}{\small Seq. exact}
+\foreach \y in {0,.59,1.18}{\draw[navy!18](0,\y)--(1.98,\y);}
+\draw[sky,line width=1pt] (0.0000,1.0557)--(0.1042,0.6152)--(0.2084,0.4877)--(0.3126,0.5255)--(0.4168,0.3697)--(0.5211,0.3713)--(0.6253,0.3021)--(0.7295,0.2753)--(0.8337,0.2895)--(0.9379,0.2753)--(1.0421,0.2659)--(1.1463,0.2502)--(1.2505,0.2423)--(1.3547,0.2234)--(1.4589,0.1967)--(1.5632,0.1857)--(1.6674,0.1888)--(1.7716,0.1794)--(1.8758,0.1746)--(1.9800,0.1778);
+\labelat{.99}{1.48}{\smallnote{77.6 $\to$ 96.2\%}}
+\end{scope}
+\atxy{.78}{8.31}{\smallnote{Epochs 1–8 for Pro and 1–20 for Sequence. Separate scales.}}
 \end{tikzpicture}
 \end{frame}
 \begin{frame}[plain]
 \centering\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1cm,y=-1cm,>=stealth]
-\hdr{LAB AND SEQUENCE}{4}{From single digits to whole strings}
-\atxy{.78}{2.25}{\heading{Single digits}}
-\atxy{.78}{2.96}{\includegraphics[width=1.92cm,trim=635bp 265bp 397bp 370bp,clip]{../figures/mask.png}}
-\atxy{3.27}{2.96}{\includegraphics[width=1.92cm,trim=850bp 265bp 182bp 370bp,clip]{../figures/mask.png}}
-\atxy{.78}{5.12}{\smallnote{Original}}
-\atxy{3.27}{5.12}{\smallnote{Masked}}
-\atxy{.78}{5.66}{$P(0)$ fell from 86.96\% to 13.06\%.}
-\atxy{.78}{6.64}{\bfseries 99.34\% standard accuracy}
-\atxy{.78}{7.25}{Deskew reduced errors from 66\\to 60 on 10,000 MNIST digits.}
-\draw[navy!25] (6.43,2.25)--(6.43,8.12);
-\atxy{6.99}{2.25}{\heading{Sequence recognition without splitting digits}}
-\atxy{6.99}{2.96}{\includegraphics[width=8.18cm,trim=32bp 75bp 8bp 367bp,clip]{../figures/sequence-ink.png}}
-\atxy{6.99}{5.97}{The CNN produces 32 frames. CTC decoding merges\\repeats, then removes blanks.}
-\atxy{6.99}{7.18}{\bfseries 2,887 of 3,000 synthetic strings correct (96.23\%)}
-\atxy{6.99}{7.85}{\smallnote{One to six digits per string. Character error rate was 1.10\%.}}
-\end{tikzpicture}
-\end{frame}
-\begin{frame}[plain]
-\centering\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1cm,y=-1cm,>=stealth]
-\hdr{IMPLEMENTATION}{5}{Team contributions and development tools}
-\atxy{.78}{2.32}{\renewcommand{\arraystretch}{1.12}\begin{tabular}{@{}p{2.8cm}>{\raggedright}p{4.48cm}>{\raggedright\arraybackslash}p{6.2cm}@{}}
-\heading{Author}&\heading{Responsibilities}&\heading{Main functions}\\\midrule
-黃士育\quad 50\% & CNN training, CTC and backpropagation &\small\texttt{\_layout, \_forwardNet, \_backwardNet, \_ctcConvF, \_ctcLoss, \_ctcAdam}\\[6pt]
-許家睿\quad 50\% & Image processing, SIMD, quantization and evaluation &\small\texttt{\_transform, \_normalizeInk, \_linear4, \_linear8, \_dot8, \_scoreNet, \_checkNet}\\\bottomrule
-\end{tabular}}
-\atxy{.78}{5.58}{\heading{Libraries and tools}}
-\atxy{.78}{6.08}{Microsoft MASM, Irvine32, C, Win32 GDI and WinMM for the Windows application.\\Zig, Wine, GNU Make, Python and XeLaTeX for builds, tests and documentation.}
-\atxy{.78}{7.16}{\heading{AI assistance}}
-\atxy{.78}{7.68}{ChatGPT, OpenAI Codex and Claude Code helped write and debug MASM and C, train the\\Sequence model, optimize kernels, run tests and prepare the documentation.}
+\hdr{PROJECT CREDITS}{5}{Implementation and contributions}
+\atxy{.78}{2.29}{\heading{Author}}
+\atxy{4.34}{2.29}{\heading{Responsibility}}
+\atxy{9.14}{2.29}{\heading{Principal MASM routines}}
+\ruleat{.78}{15.22}{2.82}
+\atxy{.78}{3.12}{\bfseries 黃士育\quad 50\%\\[4pt]\smallnote{資工二A\quad\studentA}}
+\atxy{4.34}{3.12}{CNN design, training,\\backpropagation and CTC}
+\atxy{9.14}{3.12}{\small\ttfamily \_layout, \_forwardNet, \_backwardNet\\[3pt]\small\ttfamily \_ctcConvF, \_ctcLoss, \_ctcAdam}
+\ruleat{.78}{15.22}{4.18}
+\atxy{.78}{4.49}{\bfseries 許家睿\quad 50\%\\[4pt]\smallnote{資工二B\quad\studentB}}
+\atxy{4.34}{4.49}{Preprocessing, SIMD,\\quantization and evaluation}
+\atxy{9.14}{4.49}{\small\ttfamily \_transform, \_normalizeInk, \_linear4\\[3pt]\small\ttfamily \_linear8, \_dot8, \_scoreNet, \_checkNet}
+\ruleat{.78}{15.22}{5.54}
+\atxy{.78}{5.96}{\heading{Tools and libraries}}
+\atxy{4.34}{5.96}{Microsoft MASM, C, Irvine32, Win32 GDI and WinMM\\[3pt]Zig, Wine, GNU Make, Python and XeLaTeX}
+\atxy{.78}{7.23}{\heading{AI usage}}
+\atxy{4.34}{7.23}{ChatGPT, OpenAI Codex and Claude Code helped write and debug\\[2pt]MASM and C, optimize kernels, train the Sequence model, run tests\\[2pt]and prepare documentation.}
 \end{tikzpicture}
 \end{frame}
 \end{document}

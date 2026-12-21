@@ -195,10 +195,6 @@ ASMNIST/
 - [期末報告（PDF）](docs/latex/report.pdf)與[簡報（PDF）](docs/latex/slides.pdf)。
 - [離線導覽](docs/Demo.html)：下載後用瀏覽器開啟。
 
-## AI 使用
-
-ChatGPT、OpenAI Codex 和 Claude Code 協助撰寫及除錯 MASM 與 C 程式、最佳化、測試與文件整理。Claude Code 也協助開發 Sequence 網路、CTC 核心及訓練流程。程式在本機辨識。
-
 ## 作者
 
 **黃士育 ShiYu Huang（[@ShiYu0318](https://github.com/ShiYu0318)）**。國立中央大學資訊工程學系「組合語言與系統程式」期末專題，2026 年 12 月。

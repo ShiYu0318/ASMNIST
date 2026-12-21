@@ -195,10 +195,6 @@ ASMNIST/
 - [Course report (PDF)](docs/latex/report.pdf) and [slides (PDF)](docs/latex/slides.pdf).
 - [Offline walkthrough](docs/Demo.html). Download the file and open it in a browser.
 
-## AI usage
-
-ChatGPT, OpenAI Codex and Claude Code helped generate and debug MASM and C code, optimize kernels, run tests and prepare documentation. Claude Code assisted with the Sequence network, CTC implementation and training workflow. Recognition runs locally.
-
 ## Author
 
 Developed by **ShiYu Huang 黃士育 ([@ShiYu0318](https://github.com/ShiYu0318))** as the final project for *Assembly Language and System Programming*, Department of Computer Science and Information Engineering, National Central University (Dec 2026).
