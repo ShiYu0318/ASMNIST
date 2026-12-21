@@ -20,6 +20,7 @@
 | Ctrl+4 | Analysis | 查看已存實驗，包含研究紀錄、個人訓練紀錄、組語移植、算子和量化比較。歷史數字不代表目前草稿的效能。 |
 | Ctrl+5 | Monitor → Compare | 逐層查看權重數值、偏置與特徵圖。Input ch 切換卷積輸入通道，Inputs 切換 Dense 權重分頁。Replay 自動回放。 |
 | Ctrl+6 | Lab | 針對目前權重試算批次、比較效能、評估混淆矩陣、遮罩及量化。 |
+| Ctrl+7 | Beta | 多位數手寫辨識（全卷積網路 + CTC），見 [Beta.md](Beta.md)。 |
 
 Tab 和 Shift+Tab 依序移動紫色焦點，方向鍵移向鄰近控制項，Enter 或空白鍵啟動。設定值用 Shift+Enter 反向切換。進入畫布後以方向鍵移動游標，按住空白鍵畫線。進入混淆矩陣右側遮罩圖後用方向鍵移動遮罩。Enter 或 Esc 離開操作模式。Seed 輸入框內按 Tab 返回頁面。
 

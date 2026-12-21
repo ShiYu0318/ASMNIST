@@ -59,8 +59,13 @@ Every piece of CNN arithmetic is handwritten 32-bit x86 MASM: normalization, for
 | `Ctrl+4` | **Analysis** | Read the saved study and custom logs. Check whether *Study* or *Custom* is selected. |
 | `Ctrl+5` | **Compare** | Compare four channels per layer. Press `Esc` to return. |
 | `Ctrl+6` | **Lab** | Preview gradients, benchmark scalar and SIMD paths, and evaluate all 10,000 test digits. Compare FP32 with INT8 and mask parts of misclassified digits. |
+| `Ctrl+7` | **Beta** | Write several digits in one row and read them all at once (CTC). |
 
 `Tab` and `Shift+Tab` move focus, the arrow keys navigate, and Enter activates the focused control. `M` mutes the synthesized UI sounds. See the full [user guide (中文)](docs/Guide.md) for all controls.
+
+## Beta: multi-digit recognition
+
+The **Beta** tab (`Ctrl+7`) reads a whole row of up to six handwritten digits at once with a fully convolutional network trained with **CTC loss**, without segmenting the digits first. Convolution, pooling, the CTC forward-backward pass and Adam are hand-written MASM in `src/asm/ctc.asm`; the model is trained on MNIST digits stitched into synthetic strings. Details, results and limitations: [docs/Beta.md](docs/Beta.md).
 
 ## Architecture
 

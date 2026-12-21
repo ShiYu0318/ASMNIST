@@ -59,8 +59,13 @@ ASMNIST 讓你逐層搭建卷積神經網路，用完整 60,000 張 MNIST 訓練
 | `Ctrl+4` | **Analysis** | 讀取已儲存的研究與自訂紀錄。注意目前選的是 *Study* 還是 *Custom*。 |
 | `Ctrl+5` | **Compare** | 每層並列比較四個通道，按 `Esc` 返回。 |
 | `Ctrl+6` | **Lab** | 預覽梯度、比較純量與 SIMD、評估 10,000 張測試圖，比較 FP32 與 INT8，並遮罩誤判圖片的局部。 |
+| `Ctrl+7` | **Beta** | 一次寫一整行數字，由 CTC 模型整串讀出。 |
 
 `Tab`／`Shift+Tab` 移動焦點，方向鍵導覽，Enter 啟動控制項，`M` 切換靜音。完整操作說明見[操作手冊](docs/Guide.md)。
+
+## Beta：多位數辨識
+
+**Beta** 分頁（`Ctrl+7`）用全卷積網路與 **CTC 損失**一次讀出一整行、最多六位的手寫數字，不需要先把數字切開。卷積、池化、CTC 前向後向與 Adam 都以手寫 MASM 實作於 `src/asm/ctc.asm`，模型以 MNIST 數字拼成的合成字串訓練。架構、結果與限制見 [docs/Beta.md](docs/Beta.md)。
 
 ## 系統架構
 
