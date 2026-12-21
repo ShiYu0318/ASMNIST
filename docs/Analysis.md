@@ -219,3 +219,7 @@ Windows 套件內 experiments/paired.csv 收錄重複計時，experiments/paired
 ### 仍未做或未驗證
 
 尚未提供獨立每層激活、可變步幅、補邊、任意圖結構、AdamW、AVX2 專用核心、量化感知訓練或獨立 INT8 存檔。尚未在原生 Windows、實體 AVX 裝置或獨立真人手寫集驗證。
+
+## Sequence 合成字串評估
+
+第 20 輪的 [ctc.bin](../models/ctc.bin) 在 3,000 串固定合成樣本中答對 2,887 串，編輯距離合計 116，真值共 10,500 個字元。整串正確率 96.23%，CER 1.10%。六位數組答對 456/500。每輪評估重用相同的合成測試集，沒有獨立真人手寫評估。參見[方法與分組結果](Sequence.md)、[逐輪資料](../models/ctc.csv)及[測試紀錄](../experiments/sequence-test.txt)。

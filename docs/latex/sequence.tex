@@ -1,0 +1,80 @@
+\partpage{實驗設計與結果}{4.10\quad 序列辨識：全卷積網路與 CTC}
+前述模型一次只看一張 $28\times28$ 的數字。Sequence 分頁把問題擴充成一整行：使用者在寬畫布上由左到右寫一到六位數，網路一次讀出整串，不先把數字切開。做法是讓卷積網路沿著水平方向輸出一串「時間步」的類別分布，再以 CTC（Connectionist Temporal Classification）損失訓練，讓網路自己決定每個數字落在哪幾個時間步。
+\begin{center}\begin{tikzpicture}[>=Stealth,font=\small]
+\foreach \x/\n/\d in {0/輸入/$28\times128$,3.2/卷積堆疊/四層,6.4/時間步/$32\times11$,9.6/CTC/訓練,12.8/Greedy/解碼}{
+\node[fill=ice,minimum width=2.5cm,minimum height=.9cm,align=center] at (\x,0){\n\\[-1pt]{\footnotesize\color{slate}\d}};}
+\foreach \x in {0,3.2,6.4}{\draw[->,sky,thick](\x+1.25,0)--(\x+1.95,0);}
+\draw[->,plum,thick](7.65,.15)--(8.35,.15);
+\draw[->,sky,thick](7.65,-.15) to[out=-25,in=-155] (11.55,-.15);
+\end{tikzpicture}\end{center}
+\src{圖 17　Sequence 的資料流。訓練時時間步分布送進 CTC 損失；推論時直接解碼。}
+\sub{網路形狀}
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}clll@{}}\toprule
+層 & 運算 & 輸出 $H\times W\times C$ & 參數\\\midrule
+1 & $3\times3$ 卷積 16，ReLU，$2\times2$ 最大池化 & $14\times64\times16$ & 160\\
+2 & $3\times3$ 卷積 32，ReLU，$2\times2$ 最大池化 & $7\times32\times32$ & 4,640\\
+3 & $3\times3$ 卷積 64，ReLU，$2\times1$ 最大池化 & $3\times32\times64$ & 18,496\\
+4 & $3\times5$ 卷積 96，高度不補邊，ReLU & $1\times32\times96$ & 92,256\\
+5 & $1\times1$ 卷積 12（11 類使用） & $1\times32\times12$ & 1,164\\\bottomrule
+\end{tabular*}\end{center}
+第三層只在垂直方向池化，第四層把剩下的三列收成一列，所以輸出寬度保留 32 個時間步，相鄰時間步的中心相距 4 像素。沿寬度累計卷積與池化的理論感受野依序為 3、4、8、10、18、18、34、34、34 像素。11 類是 0 到 9 與空白（blank）；第 12 個通道只為讓 SSE 一次處理 4 個輸出通道而補齊。總參數 116,716 個。
+\sub{CTC 損失}
+令 $y^t_k$ 為第 $t$ 步類別 $k$ 的 softmax 機率。把答案 $\ell$（例如 4、0、4）前後與中間插入空白，得到長度 $S=2|\ell|+1$ 的 $\ell'$。前向變數 $\alpha_t(s)$ 是「前 $t$ 步走到 $\ell'_s$」的所有路徑機率總和：
+\eqbox{\alpha_t(s)=\Bigl(\alpha_{t-1}(s)+\alpha_{t-1}(s-1)+[\ell'_s\neq\emptyset\wedge\ell'_s\neq\ell'_{s-2}]\,\alpha_{t-1}(s-2)\Bigr)\,y^t_{\ell'_s}}
+方括號那一項允許跳過空白；兩個相同數字之間不能跳，否則「44」會被合併成「4」。後向變數 $\beta_t(s)$ 以同樣方式從最後一步往回算。損失與對 logits $z^t_k$ 的梯度為
+\eqbox{L=-\ln p,\quad p=\alpha_T(S)+\alpha_T(S-1),\qquad \frac{\partial L}{\partial z^t_k}=y^t_k-\frac{1}{p}\sum_{s:\,\ell'_s=k}\alpha_t(s)\,\beta_t(s)}
+直接相乘機率會下溢，所以 $\alpha$、$\beta$ 都在 log 空間以 $\log(e^a+e^b)=\max(a,b)+\ln(1+e^{-|a-b|})$ 合併，log 0 以 $-10^{30}$ 表示，差距超過 50 時直接取較大者。推論用 greedy 解碼：每步取最大類別，合併相鄰重複，再去掉空白。
+\partpage{實驗設計與結果}{4.11\quad 序列網路的 MASM 核心與解碼}
+\texttt{src/asm/ctc.asm} 沿用前面以輸出通道為連續維度的配置：卷積的內層迴圈把一個輸入值以 SHUFPS 廣播，和 4 個輸出通道的權重做 MULPS／ADDPS，兩個輸入通道交錯累加到兩組暫存器。反向傳播同一個迴圈同時累加權重梯度與輸入梯度，後者用 MOVHLPS 與 SHUFPS 做水平加總。ReLU 與最大池化合併成一步，並記下勝出位置供反傳使用。CTC 的 $\alpha$、$\beta$ 以 x87 雙精度計算，指數用 F2XM1 與 FSCALE，對數用 FYL2X。CTC 需要約 12 KB 的區域陣列，程式逐頁下移堆疊指標並觸碰每一頁，避免跳過 Windows 的堆疊保護頁。Adam 以 SQRTPS、DIVPS 一次更新 4 個參數。所有核心都只用呼叫端的堆疊與傳入的緩衝區，因此多個工作執行緒可以同時呼叫，各自累積梯度後由 \texttt{\_ctcAdd} 加總。
+\src{來源　src/asm/ctc.asm、src/sequence/ctc\_core.h、src/sequence/ctc\_train.h。}
+
+\sub{一次累加四個輸出}
+\src{src/asm/ctc.asm，第 96 至 101 行。輸入通道成對處理後，若剩下一個通道就進入 cfOne。}
+\begin{lstlisting}[firstnumber=96]
+cfOne:
+    movss xmm1,DWORD PTR [esi]
+    shufps xmm1,xmm1,0
+    movups xmm4,[edi]
+    mulps xmm1,xmm4
+    addps xmm0,xmm1
+\end{lstlisting}
+ESI 指向一個輸入值，EDI 指向對應四個輸出通道的權重。廣播後的四個乘積直接累加在 XMM0，各位置對應不同輸出，不需橫向加總。第一層輸入只有一個灰階通道，會走這條路徑。
+\sub{由時間步到數字 1473}
+\begin{center}\includegraphics[width=.74\linewidth]{../figures/sequence-ink.png}\end{center}
+\src{以測試程式送出六段滑鼠筆跡。圖中的 1、4、7、3 分別落在第 00、03--04、08--09、13--13 步。}
+C 端的 \texttt{ctcDecode} 將每段相同類別的最高單步機率顯示為信心值。它沒有對所有等價路徑加總，因此不能將四個長條相乘當作整串正確率。回歸測試另用「4、4、空白、4」檢驗解碼結果為「44」，並確認補齊通道即使得分更高也不會被選中。
+
+\partpage{實驗設計與結果}{4.12\quad 序列辨識的資料、訓練與結果}
+\sub{合成字串}
+MNIST 沒有多位數資料，因此每一步即時合成：從訓練集隨機取 1 到 6 張數字，各自縮放 0.88 到 1.12 倍、水平伸縮 0.9 到 1.1 倍、傾斜 $\pm0.15$、上下偏移 $\pm2.5$ 像素，以 $-2$ 到 8 像素的間距排成一行，負值代表重疊。整串再正規化成高 20、最寬 120 像素，左邊留 4 像素，以第 14 列置中。測試集固定由 MNIST 測試影像以固定種子產生 3,000 串，每種長度 500 串，訓練從未看過這些影像。
+\sub{手寫輸入的筆畫重描}
+畫布上的筆刷半徑固定，字寫得越小，縮放後筆畫越粗。程式因此不直接縮放畫布像素，而是記錄滑鼠軌跡，依軌跡的外框換算縮放比例，再以 1.25 像素半徑、依距離反鋸齒重描每一段線，讓輸入的筆畫粗細接近 MNIST，與字的大小無關。
+\sub{訓練設定與結果}
+Adam（$\beta_1=0.9$、$\beta_2=0.999$），逐元素裁剪 $\pm1$，批次 32 串，前 300 步學習率線性升到 0.002，之後餘弦衰減到 $10^{-5}$，共 20 輪 $\times$ 600 步，相當於 384,000 串，種子 318。訓練以 \texttt{ctc.asm} 的同一串指令執行，兩個執行緒約 34 分鐘。
+\begin{center}\begin{tikzpicture}
+\begin{axis}[width=.55\linewidth,height=55mm,xlabel={Epoch},ylabel={Exact strings (\%)},ymin=75,ymax=100,xmin=1,xmax=20]
+\addplot[sky,thick,mark=*,mark size=1.2pt] coordinates{(1,77.63)(2,86.97)(3,89.67)(4,88.87)(5,92.17)(6,92.13)(7,93.60)(8,94.17)(9,93.87)(10,94.17)(11,94.37)(12,94.70)(13,94.87)(14,95.27)(15,95.83)(16,96.07)(17,96.00)(18,96.20)(19,96.30)(20,96.23)};
+\end{axis}\end{tikzpicture}\hfill
+\begin{tikzpicture}
+\begin{axis}[width=.43\linewidth,height=55mm,ybar,bar width=9pt,ymin=85,ymax=100,xtick={1,2,3,4,5,6},xlabel={Digits per string},ylabel={Exact (\%)},nodes near coords,every node near coord/.append style={font=\scriptsize}]
+\addplot[fill=sky!75,draw=none] coordinates{(1,98.6)(2,98.2)(3,96.2)(4,96.8)(5,96.4)(6,91.2)};
+\end{axis}\end{tikzpicture}\end{center}
+\src{圖 18　左：每輪結束時合成測試集的整串正確率。右：最後模型依位數分組。資料　models/ctc.csv。}
+\begin{center}\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}\toprule
+指標 & 第 1 輪 & 第 10 輪 & 第 20 輪\\\midrule
+訓練損失（每串 $-\ln p$） & 7.388 & 0.225 & 0.122\\
+整串完全正確 & 77.63\% & 94.17\% & 96.23\%（2,887 / 3,000）\\
+字元錯誤率（編輯距離 / 字數） & 7.33\% & 1.76\% & 1.10\%\\\bottomrule
+\end{tabular*}\end{center}
+六位數最難：整串寬度超過 120 像素時會整體縮小，每個數字變窄，32 個時間步也較擁擠。以上為可能原因，尚未單獨控制間距與縮放比例驗證。
+\partpage{實驗設計與結果}{4.13\quad 序列解碼、驗證與限制}
+\begin{center}\includegraphics[width=.76\linewidth]{../figures/sequence.png}\end{center}
+\src{圖 19　Sequence 分頁。下方左側是送進網路的 $28\times128$ 輸入與 32 步 $\times$ 11 類的機率熱圖，紅線標出每個解碼數字所在的時間步。}
+\sub{整串命中率與字元錯誤率}
+整串比對要求長度與每一位都相同，錯一位和錯三位都算一串錯誤。每種長度各 500 串，共 $500(1+2+3+4+5+6)=10{,}500$ 個真值字元。編輯距離合計 116，故 CER 為 $116/10{,}500=1.10\%$。第 19 輪整串正確率為 96.30\%，隨附的是最後一輪權重。各輪使用同一組合成測試資料。
+\sub{驗證}
+\texttt{ASMNIST.exe ctc-check} 以亂數資料逐一比對每個 MASM 核心與 C 參考實作：五層卷積的前向與反向、四個池化、200 組 CTC 損失與梯度、Adam 與加總。以 $|a-b|/(1+|b|)$ 計算差異，卷積前向最大 $1.04\cdot10^{-5}$，輸入梯度最大 $3.85\cdot10^{-6}$，200 組 CTC 損失與梯度均一致。整個網路的解析梯度另以中央差分檢查。為了在沒有 Wine 的環境也能執行同一串指令，\texttt{tests/sequence/masm2gas.py} 把 \texttt{ctc.asm} 使用的 MASM 子集逐行轉成 GNU as 的 Intel 語法，於 32 位元 Linux 原生測試與訓練；同一種子下，前 60 步的平均訓練損失與 C 參考版到小數第四位相同。
+\sub{限制}
+合成字串比真實手寫單純：數字都來自 MNIST，粗細一致、背景乾淨，也沒有連筆。只支援單行、由左到右、最多六位；太窄或重疊太多的數字可能落在同一時間步而被合併。解碼沒有使用 beam search 或語言模型。介面上的熱圖與信心值由 C 計算 softmax，只供顯示。

@@ -14,6 +14,10 @@ clean:
 gui-test: ASMNIST.exe
 	@bash scripts/test-gui.sh
 
+.PHONY: ctc-train ctc-test ctc-check
+ctc-train ctc-test ctc-check: ASMNIST.exe
+	@bash scripts/run-mac.sh $@ $(EPOCHS) $(if $(EPOCHS),$(SEED))
+
 .PHONY: package
 package: ASMNIST.exe
 	python3 scripts/package.py

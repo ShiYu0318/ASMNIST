@@ -1,0 +1,73 @@
+build exit 0
+Audio: 11 procedural WAVs, toggle and M passed. WinMM accepted playback: 1
+3D selection, MAC count, type constraint, drag, undo and keyboard reorder passed.
+Ctrl+5 compare, Ctrl+6 Lab, Ctrl+3 overview passed.
+Monitor detail: keyboard grids, direct gradient, bias, zoom and replay passed.
+Dataset, selectors, drag, keyboard, undo/redo and draft isolation passed.
+Class metrics drill-down passed.
+Custom six-layer Lab timings, gradients, confusion, mask and INT8 passed.
+Monitor charts, input slice, in-place zoom, parameter link, scale and ranking passed.
+Holdout scoring, plateau and checkpoint restore passed.
+SGD, bias, PReLU and dense gradient inspection passed.
+Invalid draft guard, Ctrl+Z/Y and Apply + train passed.
+Sequence sample, drawing, Ctrl+7, R and C passed.
+greedy 44 and padded channel       max rel diff 0 ok
+All MASM kernels match the C reference.
+Synthetic test strips from the MNIST test split: 2887 / 3000 exact (96.23%), CER 1.10%, 1.29 s
+  1 digit    493 /  500
+  2 digits   491 /  500
+  3 digits   481 /  500
+  4 digits   484 /  500
+  5 digits   482 /  500
+  6 digits   456 /  500
+gui-test exit 0
+capture exit 0
+Synthetic test strips from the MNIST test split: 2887 / 3000 exact (96.23%), CER 1.10%, 1.30 s
+  1 digit    493 /  500
+  2 digits   491 /  500
+  3 digits   481 /  500
+  4 digits   484 /  500
+  5 digits   482 /  500
+  6 digits   456 /  500
+ctc-test exit 0
+greedy 44 and padded channel       max rel diff 0 ok
+conv 0 forward                     max rel diff 0 ok
+conv 0 backward dw                 max rel diff 0 ok
+conv 0 backward db                 max rel diff 0 ok
+conv 0 backward din                max rel diff 1.26e-06 ok
+conv 0 backward (no din)           max rel diff 0 ok
+conv 1 forward                     max rel diff 3.06e-06 ok
+conv 1 backward dw                 max rel diff 0 ok
+conv 1 backward db                 max rel diff 0 ok
+conv 1 backward din                max rel diff 2.82e-06 ok
+conv 1 backward (no din)           max rel diff 0 ok
+conv 2 forward                     max rel diff 5.01e-06 ok
+conv 2 backward dw                 max rel diff 0 ok
+conv 2 backward db                 max rel diff 0 ok
+conv 2 backward din                max rel diff 3.08e-06 ok
+conv 2 backward (no din)           max rel diff 0 ok
+conv 3 forward                     max rel diff 1.04e-05 ok
+conv 3 backward dw                 max rel diff 0 ok
+conv 3 backward db                 max rel diff 0 ok
+conv 3 backward din                max rel diff 3.85e-06 ok
+conv 3 backward (no din)           max rel diff 0 ok
+conv 4 forward                     max rel diff 8.89e-07 ok
+conv 4 backward dw                 max rel diff 0 ok
+conv 4 backward db                 max rel diff 0 ok
+conv 4 backward din                max rel diff 2.25e-07 ok
+conv 4 backward (no din)           max rel diff 0 ok
+pool 0 forward                     max rel diff 0 ok
+pool 0 backward                    max rel diff 0 ok
+pool 1 forward                     max rel diff 0 ok
+pool 1 backward                    max rel diff 0 ok
+pool 2 forward                     max rel diff 0 ok
+pool 2 backward                    max rel diff 0 ok
+pool 3 forward                     max rel diff 0 ok
+pool 3 backward                    max rel diff 0 ok
+ctc loss + gradient (200 cases)    max rel diff 0 ok
+ctc infeasible label               max rel diff 0 ok
+adam w                             max rel diff 0 ok
+adam m                             max rel diff 0 ok
+adam v                             max rel diff 0 ok
+add                                max rel diff 0 ok
+All MASM kernels match the C reference.

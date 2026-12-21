@@ -1,5 +1,5 @@
 // Each column takes a partial Fisher-Yates sample from a label index.
-enum { DATA_PAGE=4, ROWS=9, NAV_X=204, NAV_STEP=108 };
+enum { DATA_PAGE=4, ROWS=9, NAV_X=194, NAV_STEP=92, NAV_TABS=6, NAV_END=NAV_X+NAV_STEP*NAV_TABS };
 static int splitTest=1,browseReady,recordId[ROWS][10],classSize[10];
 static int byDigit[60000],startDigit[10],chosenRow=-1,chosenDigit;
 static unsigned sampleState;
@@ -76,27 +76,29 @@ static void browseClick(HWND hwnd,int x,int y){
     }
 }
 static int section(void){
+    if(page==SEQ_PAGE)return 5;
     if(page==6)return 4;
     if(page==DATA_PAGE)return 0;
     return page+1;
 }
 static void topBar(HDC dc){
-    const char *names[]={"Dataset","Model","Monitor","Analysis","Lab"};
+    const char *names[]={"Dataset","Model","Monitor","Analysis","Lab","Sequence"};
     int tab=section();
-    for(int i=0;i<5;i++){
+    for(int i=0;i<NAV_TABS;i++){
         int x=NAV_X+i*NAV_STEP;
-        target(x,12,103,38);
+        target(x,12,NAV_STEP,38);
         COLORREF color=i==tab?inkColor:muted;
-        label(dc,x+12,22,normal,color,names[i]);
-        if(i==tab)box(dc,x+6,47,89,3,blue);
+        centered(dc,x,12,NAV_STEP,38,normal,color,names[i]);
+        if(i==tab)box(dc,x+7,47,NAV_STEP-14,3,blue);
     }
 
     char line[220];
-    if(page==0&&dirty)sprintf(line,"Draft    /    %d hidden layers    /    %s",draftN,draftOK?"Valid layout":"Check dimensions");
+    if(page==SEQ_PAGE)sprintf(line,"Sequence    /    multi-digit CTC    /    %s",seqLoaded>0?"models/ctc.bin":"no CTC model");
+    else if(page==0&&dirty)sprintf(line,"Draft    /    %d hidden layers    /    %s",draftN,draftOK?"Valid layout":"Check dimensions");
     else sprintf(line,"%s    /    %d layers    /    %d slots    /    %s",statusNet,depth,total,page==6?"Lab":intMode?"INT8 preview":"FP32");
     label(dc,216,57,small,blue,line);
     button(dc,201,750,18,96,audioEnabled?"Sound on":"Muted",1);
     if(running)button(dc,76,856,18,132,"Cancel",1);
-    button(dc,START,998,18,162,running?(hold?"Resume":"Pause"):page==0&&dirty?"Apply + train":"Train new",running||page||!dirty||draftOK);
+    if(page!=7)button(dc,START,998,18,162,running?(hold?"Resume":"Pause"):page==0&&dirty?"Apply + train":"Train new",running||page||!dirty||draftOK);
     box(dc,40,81,1120,1,grid);
 }

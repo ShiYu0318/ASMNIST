@@ -3,8 +3,8 @@
 \usepackage{array}
 \setbeamertemplate{navigation symbols}{}
 \setbeamercolor{normal text}{fg=navy,bg=white}
-\title{ASMNIST：以 x86 組合語言實作之可自訂架構卷積神經網路訓練、實驗與分析系統應用於 MNIST 手寫數字辨識}
-\hypersetup{pdftitle={ASMNIST：以 x86 組合語言實作之可自訂架構卷積神經網路訓練、實驗與分析系統應用於 MNIST 手寫數字辨識},pdfauthor={黃士育、許家睿}}
+\title{ASMNIST：以 x86 組合語言實作可自訂神經網路架構的 MNIST 視覺辨識實驗與分析系統}
+\hypersetup{pdftitle={ASMNIST：以 x86 組合語言實作可自訂神經網路架構的 MNIST 視覺辨識實驗與分析系統},pdfauthor={黃士育、許家睿}}
 \newcommand{\atxy}[3]{\node[anchor=north west,align=left,inner sep=0pt] at (#1,#2) {#3};}
 \newcommand{\lettering}[2]{\fontsize{#1}{#2}\selectfont}
 \newcommand{\heading}[1]{{\bfseries\color{sky}#1}}
@@ -21,13 +21,13 @@
 \atxy{.8}{.58}{\smallnote{NATIONAL CENTRAL UNIVERSITY\quad / \quad Assembly Language and System Programming}}
 \draw[sky,line width=.7pt] (.8,1.07)--(15.2,1.07);
 \atxy{.75}{1.62}{\lettering{34}{38}\brand}
-\atxy{.79}{3.15}{\lettering{14}{19}\bfseries 以 x86 組合語言實作之可自訂架構\\[3pt]\lettering{14}{19}\bfseries 卷積神經網路訓練、實驗與分析系統\\[3pt]\lettering{14}{19}\bfseries 應用於 MNIST 手寫數字辨識}
+\atxy{.79}{3.15}{\lettering{14}{19}\bfseries 以 x86 組合語言實作\\[3pt]\lettering{14}{19}\bfseries 可自訂神經網路架構的\\[3pt]\lettering{14}{19}\bfseries MNIST 視覺辨識實驗與分析系統}
 \atxy{.8}{5.57}{\lettering{11.5}{15}\bfseries\color{sky} Handwritten digit recognition in 32-bit MASM}
-\atxy{.8}{6.21}{Design, train and analyze a CNN built from scratch.}
+\atxy{.8}{6.21}{Train a CNN and read strings of up to six digits.}
 \atxy{10.74}{1.65}{\includegraphics[width=4.46cm,trim=40bp 380bp 880bp 144bp,clip]{../figures/epoch8.png}}
 \atxy{10.74}{6.34}{\smallnote{Monitor input, drawn by hand}}
 \draw[navy!30] (.8,7.09)--(15.2,7.09);
-\atxy{.8}{7.60}{\bfseries 黃士育\quad\normalfont 114502540\qquad\bfseries 許家睿\quad\normalfont 114502576}
+\atxy{.8}{7.60}{\bfseries 黃士育\quad\normalfont \studentA\qquad\bfseries 許家睿\quad\normalfont \studentB}
 \node[anchor=north east,inner sep=0pt,text=sky,font=\bfseries] at (15.2,7.60) {Live demonstration};
 \end{tikzpicture}
 \end{frame}
@@ -69,30 +69,27 @@
 \atxy{.8}{8.28}{\smallnote{Pro model, mean training cross-entropy per epoch}}
 \atxy{8.41}{4.39}{\heading{Inside the MASM kernel}}
 \atxy{8.41}{5.06}{\texttt{SHUFPS} copies one input to four lanes.\\[3pt]\texttt{MULPS} multiplies it by four weights.\\[3pt]\texttt{ADDPS} updates four output sums.}
-\atxy{8.41}{6.96}{\bfseries Scalar\quad 318.45 $\mu$s\qquad SSE\quad 79.21 $\mu$s}
+\atxy{8.41}{6.96}{\bfseries Scalar\quad 293.42 $\mu$s\qquad SSE\quad 72.33 $\mu$s}
 \atxy{8.41}{7.65}{\smallnote{Median inference time per image, five paired runs}\\\smallnote{of 64 images on Apple M5 under Wine.}}
 \end{tikzpicture}
 \end{frame}
 \begin{frame}[plain]
 \centering\begin{tikzpicture}[remember picture,overlay,shift={(current page.north west)},x=1cm,y=-1cm,>=stealth]
-\hdr{LAB}{4}{What changes a prediction from 0 to 2?}
-\atxy{.78}{2.34}{\heading{Test image 2462}}
-\atxy{.78}{3.02}{\includegraphics[width=3.0cm,trim=635bp 265bp 397bp 370bp,clip]{../figures/mask.png}}
-\atxy{4.12}{3.02}{\includegraphics[width=3.0cm,trim=850bp 265bp 182bp 370bp,clip]{../figures/mask.png}}
-\atxy{.78}{6.32}{\bfseries Original}
-\atxy{4.12}{6.32}{\bfseries $7\times7$ mask}
-\atxy{.78}{6.87}{$P(0)=86.96\%$}
-\atxy{4.12}{6.87}{$P(0)=13.06\%$}
-\atxy{.78}{7.70}{\smallnote{The predicted class changes from 0 to 2 when}\\\smallnote{the mask covers part of the upper loop.}}
-\atxy{8.03}{2.34}{\heading{Results on all 10,000 test images}}
-\atxy{8.03}{3.05}{\renewcommand{\arraystretch}{1.31}\begin{tabular*}{7.13cm}{@{\extracolsep{\fill}}lrr@{}}
-\toprule Method & Accuracy & Errors\\\midrule
-Standard FP32 & 99.34\% & 66\\
-FP32 with deskew & \textbf{99.40\%} & \textbf{60}\\
-INT8 & 99.38\% & 62\\\bottomrule
-\end{tabular*}}
-\atxy{8.03}{6.30}{Deskewing reduced the error count by six\\with the same trained weights.}
-\atxy{8.03}{7.70}{\smallnote{Lab also checks gradients, compares scalar and SIMD}\\\smallnote{execution, and reports errors by class.}}
+\hdr{LAB AND SEQUENCE}{4}{From single digits to whole strings}
+\atxy{.78}{2.25}{\heading{Single digits}}
+\atxy{.78}{2.96}{\includegraphics[width=1.92cm,trim=635bp 265bp 397bp 370bp,clip]{../figures/mask.png}}
+\atxy{3.27}{2.96}{\includegraphics[width=1.92cm,trim=850bp 265bp 182bp 370bp,clip]{../figures/mask.png}}
+\atxy{.78}{5.12}{\smallnote{Original}}
+\atxy{3.27}{5.12}{\smallnote{Masked}}
+\atxy{.78}{5.66}{$P(0)$ fell from 86.96\% to 13.06\%.}
+\atxy{.78}{6.64}{\bfseries 99.34\% standard accuracy}
+\atxy{.78}{7.25}{Deskew reduced errors from 66\\to 60 on 10,000 MNIST digits.}
+\draw[navy!25] (6.43,2.25)--(6.43,8.12);
+\atxy{6.99}{2.25}{\heading{Sequence recognition without splitting digits}}
+\atxy{6.99}{2.96}{\includegraphics[width=8.18cm,trim=32bp 75bp 8bp 367bp,clip]{../figures/sequence-ink.png}}
+\atxy{6.99}{5.97}{The CNN produces 32 frames. CTC decoding merges\\repeats, then removes blanks.}
+\atxy{6.99}{7.18}{\bfseries 2,887 of 3,000 synthetic strings correct (96.23\%)}
+\atxy{6.99}{7.85}{\smallnote{One to six digits per string. Character error rate was 1.10\%.}}
 \end{tikzpicture}
 \end{frame}
 \begin{frame}[plain]
@@ -100,13 +97,13 @@ INT8 & 99.38\% & 62\\\bottomrule
 \hdr{IMPLEMENTATION}{5}{Team contributions and development tools}
 \atxy{.78}{2.32}{\renewcommand{\arraystretch}{1.12}\begin{tabular}{@{}p{2.8cm}>{\raggedright}p{4.48cm}>{\raggedright\arraybackslash}p{6.2cm}@{}}
 \heading{Author}&\heading{Responsibilities}&\heading{Main functions}\\\midrule
-黃士育\quad 50\% & Network layout, training and backpropagation &\small\texttt{\_layout, \_forwardNet, \_backwardNet, \_batchNet, \_update4, \_probability}\\[6pt]
+黃士育\quad 50\% & CNN training, CTC and backpropagation &\small\texttt{\_layout, \_forwardNet, \_backwardNet, \_ctcConvF, \_ctcLoss, \_ctcAdam}\\[6pt]
 許家睿\quad 50\% & Image processing, SIMD, quantization and evaluation &\small\texttt{\_transform, \_normalizeInk, \_linear4, \_linear8, \_dot8, \_scoreNet, \_checkNet}\\\bottomrule
 \end{tabular}}
 \atxy{.78}{5.58}{\heading{Libraries and tools}}
 \atxy{.78}{6.08}{Microsoft MASM, Irvine32, C, Win32 GDI and WinMM for the Windows application.\\Zig, Wine, GNU Make, Python and XeLaTeX for builds, tests and documentation.}
 \atxy{.78}{7.16}{\heading{AI assistance}}
-\atxy{.78}{7.68}{ChatGPT and OpenAI Codex assisted with setup, MASM and C code generation,\\debugging, kernel optimization, testing and documentation.}
+\atxy{.78}{7.68}{ChatGPT, OpenAI Codex and Claude Code helped write and debug MASM and C, train the\\Sequence model, optimize kernels, run tests and prepare the documentation.}
 \end{tikzpicture}
 \end{frame}
 \end{document}
