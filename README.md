@@ -2,7 +2,7 @@
   <img src="assets/logo/asmnist.svg" alt="ASMNIST" width="360">
 </p>
 
-<h1 align="center">ASMNIST：以 x86 組合語言實作之可自訂架構卷積神經網路訓練、實驗與分析系統應用於 MNIST 手寫數字辨識</h1>
+<h1 align="center">以 x86 組合語言實作之可自訂架構卷積神經網路訓練、實驗與分析系統應用於 MNIST 手寫數字辨識</h1>
 
 <p align="center">
   <b>A Configurable CNN Training, Experimentation and Analysis System in x86 Assembly for MNIST Handwritten Digit Recognition</b>
