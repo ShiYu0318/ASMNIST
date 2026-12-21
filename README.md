@@ -2,10 +2,12 @@
   <img src="assets/logo/asmnist.svg" alt="ASMNIST" width="360">
 </p>
 
-<h1 align="center">以 x86 組合語言實作可自訂神經網路架構的 MNIST 視覺辨識實驗與分析系統</h1>
+<h1 align="center">A Configurable Convolutional Neural Network Training and Visual Analytics System in x86 Assembly</h1>
+<p align="center"><strong>An Application to MNIST Handwritten Digit and Sequence Recognition</strong></p>
 
 <p align="center">
-  <b>A Configurable CNN Training, Experimentation and Analysis System in x86 Assembly for MNIST Handwritten Digit Recognition</b>
+  基於 x86 組合語言之可自訂架構卷積神經網路訓練與視覺化實驗分析系統<br>
+  <em>——以 MNIST 手寫數字及序列辨識為例</em>
 </p>
 
 <p align="center">

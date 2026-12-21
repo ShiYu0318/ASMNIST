@@ -3,8 +3,8 @@
 \usepackage{array}
 \setbeamertemplate{navigation symbols}{}
 \setbeamercolor{normal text}{fg=navy,bg=white}
-\title{ASMNIST：以 x86 組合語言實作可自訂神經網路架構的 MNIST 視覺辨識實驗與分析系統}
-\hypersetup{pdftitle={ASMNIST：以 x86 組合語言實作可自訂神經網路架構的 MNIST 視覺辨識實驗與分析系統},pdfauthor={黃士育、許家睿}}
+\title{ASMNIST：基於 x86 組合語言之可自訂架構卷積神經網路訓練與視覺化實驗分析系統——以 MNIST 手寫數字及序列辨識為例}
+\hypersetup{pdftitle={ASMNIST：基於 x86 組合語言之可自訂架構卷積神經網路訓練與視覺化實驗分析系統——以 MNIST 手寫數字及序列辨識為例},pdfsubject={ASMNIST: A Configurable Convolutional Neural Network Training and Visual Analytics System in x86 Assembly — An Application to MNIST Handwritten Digit and Sequence Recognition},pdfauthor={黃士育、許家睿}}
 \newcommand{\atxy}[3]{\node[anchor=north west,align=left,inner sep=0pt] at (#1,#2) {#3};}
 \newcommand{\lettering}[2]{\fontsize{#1}{#2}\selectfont}
 \newcommand{\heading}[1]{{\bfseries\color{sky}#1}}
@@ -28,11 +28,16 @@
 \atxy{.78}{.49}{\smallnote{NATIONAL CENTRAL UNIVERSITY\qquad Assembly Language and System Programming}}
 \node[anchor=east,text=sky,font=\small\bfseries] at (15.32,.62){Live demonstration};
 \draw[sky,thick](.78,1)--(15.22,1);
-\atxy{.73}{1.54}{\lettering{30}{31}\brand}
-\atxy{.78}{2.98}{\lettering{13.2}{16}\bfseries 以 x86 組合語言實作\\[3pt]\lettering{13.2}{16}\bfseries 可自訂神經網路架構的\\[3pt]\lettering{13.2}{16}\bfseries MNIST 視覺辨識實驗與分析系統}
-\atxy{.78}{5.01}{\small\color{sky}A Configurable Deep Learning System Built\\[1pt]\small\color{sky}from Scratch in 32-bit x86 Assembly}
-\atxy{.78}{6.04}{\bfseries 黃士育\qquad 許家睿}
-\atxy{7.75}{1.45}{\includegraphics[width=7.47cm]{../figures/epoch8.png}}
+\atxy{.73}{1.36}{\lettering{25}{27}\brand}
+\node[anchor=north west,inner sep=0pt,align=left,font=\lettering{11.6}{15}\bfseries] at (.78,2.40)
+  {基於 x86 組合語言之可自訂架構\\卷積神經網路訓練與視覺化實驗分析系統};
+\atxy{.78}{3.62}{\lettering{9.6}{12}\color{sky}——以 MNIST 手寫數字及序列辨識為例}
+\node[anchor=north west,inner sep=0pt,align=left,font=\lettering{8.6}{11}] at (.78,4.30)
+  {A Configurable Convolutional Neural Network\\Training and Visual Analytics System in x86 Assembly};
+\node[anchor=north west,inner sep=0pt,align=left,text=slate,font=\lettering{8.4}{10}] at (.78,5.25)
+  {An Application to MNIST Handwritten Digit\\and Sequence Recognition};
+\atxy{.78}{6.24}{\small\bfseries 黃士育\qquad 許家睿}
+\atxy{8.53}{1.72}{\includegraphics[width=6.69cm]{../figures/epoch8.png}}
 \ruleat{.78}{15.22}{6.88}
 \foreach \x/\val/\descr in {.78/99.40\%/MNIST digits with deskew,5.78/96.23\%/Synthetic strings (exact match),11.23/4.06×/Pro inference (SSE speedup)}{
 \atxy{\x}{7.19}{\lettering{17}{18}\heading{\val}}

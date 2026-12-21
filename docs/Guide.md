@@ -1,6 +1,8 @@
 # ASMNIST 操作手冊
 
-> ASMNIST：以 x86 組合語言實作可自訂神經網路架構的 MNIST 視覺辨識實驗與分析系統
+> ASMNIST：基於 x86 組合語言之可自訂架構卷積神經網路訓練與視覺化實驗分析系統——以 MNIST 手寫數字及序列辨識為例
+>
+> ASMNIST: A Configurable Convolutional Neural Network Training and Visual Analytics System in x86 Assembly — An Application to MNIST Handwritten Digit and Sequence Recognition
 
 本手冊說明 Windows 版的安裝、六個分頁的操作、模型編輯、命令列與重現步驟。實驗數據與方法範圍見 [Analysis.md](Analysis.md)，英文快速入門見專案根目錄的 [README](../README.md)。
 

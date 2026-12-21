@@ -3,7 +3,7 @@
 \usepackage[margin=21mm,top=24mm,bottom=23mm,headheight=16pt]{geometry}
 \usepackage{fancyhdr,hyperref,listings,pgfplots}
 \pgfplotsset{compat=1.18,every axis/.append style={axis line style={slate!45},tick style={slate!40},tick label style={font=\footnotesize},ylabel style={font=\small},xlabel style={font=\small},grid=major,grid style={black!8},legend style={draw=none,font=\small}}}
-\hypersetup{colorlinks=true,urlcolor=sky,linkcolor=navy,pdftitle={ASMNIST：以 x86 組合語言實作可自訂神經網路架構的 MNIST 視覺辨識實驗與分析系統},pdfauthor={黃士育、許家睿}}
+\hypersetup{colorlinks=true,urlcolor=sky,linkcolor=navy,pdftitle={ASMNIST：基於 x86 組合語言之可自訂架構卷積神經網路訓練與視覺化實驗分析系統——以 MNIST 手寫數字及序列辨識為例},pdfsubject={ASMNIST: A Configurable Convolutional Neural Network Training and Visual Analytics System in x86 Assembly — An Application to MNIST Handwritten Digit and Sequence Recognition},pdfauthor={黃士育、許家睿}}
 \IfFontExistsTF{Songti TC}{\setCJKmainfont[AutoFakeBold=1.5]{Songti TC}}{}
 \pagestyle{fancy}\fancyhf{}
 \fancyhead[L]{\small\sffamily ASMNIST}
@@ -27,12 +27,14 @@
 \textbf{國立中央大學　資訊工程學系}\hfill 2026 年 12 月\\
 組合語言與系統程式　期末專題報告\par
 \rule{\linewidth}{.5pt}
-\vspace{8mm}
-{\fontsize{48}{55}\selectfont\brand\par}
-{\fontsize{19.5}{25}\selectfont\bfseries 以 x86 組合語言實作可自訂神經網路架構的\\MNIST 視覺辨識實驗與分析系統\par}
-\medskip
-{\large\color{slate}Handwritten Digit Recognition in 32-bit x86 Assembly\\CNN Architecture Design, Training and Analysis\par}
-\vspace{6mm}
+\vspace{3mm}
+{\fontsize{38}{43}\selectfont\brand\par}
+{\fontsize{19}{24}\selectfont\bfseries 基於 x86 組合語言之可自訂架構\\卷積神經網路訓練與視覺化實驗分析系統\par}
+{\fontsize{13}{18}\selectfont\color{sky}——以 MNIST 手寫數字及序列辨識為例\par}
+\smallskip
+{\fontsize{12}{15}\selectfont\color{navy}A Configurable Convolutional Neural Network Training\\and Visual Analytics System in x86 Assembly\par}
+{\fontsize{10.5}{14}\selectfont\color{slate}An Application to MNIST Handwritten Digit and Sequence Recognition\par}
+\vspace{4mm}
 \includegraphics[width=\linewidth]{../figures/model.png}
 \vfill
 \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llll}
