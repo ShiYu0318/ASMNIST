@@ -3,7 +3,7 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
 root = Path(__file__).resolve().parents[1]
-VERSION = 'v1.1.0'
+VERSION = 'v1.2.0'
 common = ['README.md', 'README.zh-TW.md', 'LICENSE', 'THIRD_PARTY.md', 'Makefile', 'build.bat', '.gitignore',
           '.gitattributes', 'assets/logo/asmnist.svg', 'models/paths.csv',
           'models/checks.txt', 'models/port.txt', 'models/reference.csv',

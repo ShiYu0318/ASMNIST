@@ -18,6 +18,25 @@
     #define CAPTURE(name) do { draw(canvas); GdiFlush(); FILE *picOut=fopen(name,"wb"); VERIFY(picOut); fwrite(bits,4,WIDTH*HEIGHT,picOut); fclose(picOut); } while(0)
     CLICK(332,32);VERIFY(page==0 && frameSource==3 && pointsN==400);
     CAPTURE("builder.rgb");
+    WCHAR translated[UI_CHARS];
+    for(int i=0;i<TERM_COUNT;i++){
+        VERIFY(translateUI(translations[i].key,translated));
+        VERIFY(!wcscmp(translated,translations[i].value));
+    }
+    VERIFY(translateUI("Layer 2 / 4",translated)&&!wcscmp(translated,L"層 2 / 4"));
+    VERIFY(translateUI("Input ch 5",translated)&&!wcscmp(translated,L"輸入通道 5"));
+    VERIFY(!translateUI("PReLU",translated));
+    // The test runner uses an isolated temporary directory, never user settings.
+    VERIFY(GetFullPathNameW(L"qa-language.ini",MAX_PATH,preferenceFile,NULL)>0);
+    CLICK(870,35);VERIFY(traditionalChinese&&audioEnabled&&!dirty&&frameSource==3);
+    VERIFY(GetPrivateProfileIntW(L"UI",L"zhTW",0,preferenceFile)==1);
+    CAPTURE("zh-builder.rgb");
+    FOCUS_AT(LANG_X,18);KEY(VK_RETURN);VERIFY(!traditionalChinese&&audioEnabled);
+    VERIFY(GetPrivateProfileIntW(L"UI",L"zhTW",1,preferenceFile)==0);
+    preferenceFile[0]=0;
+    KEY('L');VERIFY(traditionalChinese);
+    SendMessage(hwnd,WM_KEYDOWN,'L',1L<<30);VERIFY(traditionalChinese);
+    puts("Language button, keyboard, repeat guard and dynamic text passed.");
     for(int i=0;i<FX_COUNT;i++){
         int len=makeTone(i);VERIFY(len>44&&len<=sizeof waveBank[i]&&!memcmp(waveBank[i],"RIFF",4));
         char out[40];sprintf(out,"cue-%02d.wav",i);FILE *wav=fopen(out,"wb");VERIFY(wav);
@@ -186,6 +205,8 @@
     APPLY();VERIFY(depth==6&&specCount==5);
     V(EP)=1;V(THREADS)=4;V(OPT)=2;V(LR)=2;V(BS)=64;V(SCHED)=3;
     CLICK(1080,45);VERIFY(running);
+    CLICK(865,32);VERIFY(!traditionalChinese&&running&&!hold);
+    KEY('L');VERIFY(traditionalChinese&&running&&!hold);CAPTURE("zh-running.rgb");
     while(running)SendMessage(hwnd,WM_TIMER,3,0);
     VERIFY(frameSource==4&&frameLast==1);
     int hfp=scoreNet(1,10000,0);
@@ -272,7 +293,8 @@
     CLICK(770,743);VERIFY(pageRow==0);
     CLICK(332,32);CLICK(100,114);APPLY();VERIFY(V(C1)==4);
     INC(0);VERIFY(draft[0].n==8);DEC(0);VERIFY(!dirty);
-    V(EP)=1;CLICK(1080,45);VERIFY(running);SendMessage(hwnd,WM_TIMER,3,0);
+    V(EP)=1;CLICK(1080,45);VERIFY(running);
+    SendMessage(hwnd,WM_TIMER,3,0);
     CLICK(530,211);VERIFY(layoutView==DETAIL&&running);CLICK(1080,40);VERIFY(hold&&seen);CLICK(855,110);CAPTURE("paused.rgb");CLICK(1080,40);
     while(running) SendMessage(hwnd,WM_TIMER,3,0);
     VERIFY(frameSource==4&&frameLast==1&&hitN>40000);
@@ -340,10 +362,15 @@
     SendMessage(hwnd,WM_MOUSEMOVE,MK_LBUTTON,AT(300,340));
     SendMessage(hwnd,WM_LBUTTONUP,0,AT(300,345));
     VERIFY(!seqSampleMode&&seqPtN>0&&seqHasResult&&!seqDrawing);
+    int savedPoints=seqPtN;
+    KEY('L');VERIFY(!traditionalChinese&&seqPtN==savedPoints&&seqHasResult);
+    CLICK(870,35);VERIFY(traditionalChinese&&seqPtN==savedPoints&&seqHasResult);
     CLICK(88,405);VERIFY(!seqPtN&&!seqHasResult);
     VERIFY(SetKeyboardState(hotkeys));KEY('1');VERIFY(page==DATA_PAGE);KEY('7');VERIFY(page==SEQ_PAGE);
     VERIFY(SetKeyboardState(initialKeys));
     KEY('R');VERIFY(seqSampleMode&&seqHasResult);
+    CAPTURE("zh-sequence.rgb");
+    KEY('L');VERIFY(!traditionalChinese&&seqSampleMode);
     KEY('C');VERIFY(!seqHasResult&&!seqSampleMode);
     puts("Sequence sample, drawing, Ctrl+7, R and C passed.");
     return 0;

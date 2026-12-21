@@ -81,7 +81,7 @@ static void drawDetail(HDC dc){
         box(dc,x,y,w,h,mix(grid,v<0?rust:blue,fminf(.8f,fabsf(v)*2)));
         sprintf(s,cols==5?"%.3f":"%.5f",v);
         RECT rect={x,y,x+w,y+h};SelectObject(dc,cols==5?small:normal);SetTextColor(dc,inkColor);
-        DrawTextA(dc,s,-1,&rect,DT_CENTER|DT_SINGLELINE|DT_VCENTER);
+        drawUIString(dc,s,&rect,DT_CENTER|DT_SINGLELINE|DT_VCENTER);
         if(j==selectedTap)outline(dc,x,y,w,h);
     }
     if(!conv){

@@ -51,7 +51,7 @@ static void monitorTools(HDC dc,int y){
         box(dc,x,y,w,33,RGB(21,26,36));
         RECT r={x,y,x+w,y+33};
         SelectObject(dc,normal);SetTextColor(dc,!enabled?muted:i==2||i==3?blue:inkColor);
-        DrawTextA(dc,text[i],-1,&r,DT_SINGLELINE|DT_CENTER|DT_VCENTER);
+        drawUIString(dc,text[i],&r,DT_SINGLELINE|DT_CENTER|DT_VCENTER);
     }
 }
 static void scorePanel(HDC dc,int pred,int hasInk){
@@ -108,7 +108,7 @@ static void featurePanel(HDC dc){
                 sprintf(s,"%.2f",v);
                 RECT r={left,top,left+w,top+h};
                 SelectObject(dc,small);SetTextColor(dc,inkColor);
-                DrawTextA(dc,s,-1,&r,DT_CENTER|DT_SINGLELINE|DT_VCENTER);
+                drawUIString(dc,s,&r,DT_CENTER|DT_SINGLELINE|DT_VCENTER);
             }
         }
         float *a=preview.a+plane[focusLayer+1]/4+ch;

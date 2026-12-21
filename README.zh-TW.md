@@ -22,7 +22,7 @@
   <a href="README.md">English</a> · <b>繁體中文</b>
 </p>
 
-![模型編輯器](docs/figures/model.png)
+![模型編輯器](docs/figures/editor-zh-TW.png)
 
 ASMNIST 讓你逐層搭建卷積神經網路，用完整 60,000 張 MNIST 訓練，再親手寫一個數字，回放每一輪模型如何看待它。你可以檢視權重與特徵圖、以數值方法驗證梯度、比較純量／SIMD／融合／INT8 運算路徑，並把每個測試錯誤追溯到原始圖片。
 
@@ -30,6 +30,7 @@ ASMNIST 讓你逐層搭建卷積神經網路，用完整 60,000 張 MNIST 訓練
 
 ## 特色
 
+- **繁中與英文介面**：按 `L` 或點選右上角音效旁的「中文」或「English」。訓練期間也能切換，保留進度、模型草稿與手寫內容。
 - **逐層架構編輯**：插入、刪除、拖曳排序卷積層與全連接層，可選 1×1／3×3／5×5 卷積核與無／Max／Mean 池化。層數只受工作區容量限制，支援復原／重做，套用前會標出無效的層。
 - **完整訓練流程皆以組語實作**：6 種激活函數（ReLU、Leaky ReLU、PReLU、ELU、SiLU、GELU）、3 種優化器（SGD、Momentum、Adam）、6 種學習率排程、Xavier／He 初始化，以及 Dropout、L2、標籤平滑、梯度裁剪、早停、仿射與彈性形變增強。
 - **逐輪回放與視覺化**：在畫布手寫數字，即時查看 Softmax 機率、卷積核與各層激活，可切換任一已儲存的輪次，並放大單一通道讀取精確數值。
@@ -49,7 +50,7 @@ ASMNIST 讓你逐層搭建卷積神經網路，用完整 60,000 張 MNIST 訓練
 
 ## 快速開始（Windows）
 
-1. 到 [Releases](https://github.com/ShiYu0318/ASMNIST/releases/latest) 下載 `ASMNIST-v1.1.0-Windows-x86.zip`。
+1. 到 [Releases](https://github.com/ShiYu0318/ASMNIST/releases/latest) 下載 `ASMNIST-v1.2.0-Windows-x86.zip`。
 2. 完整解壓縮到可寫入的資料夾，保持 `ASMNIST.exe` 與 `data/`、`models/` 位於同一層。
 3. 執行 `ASMNIST.exe`。需要支援 32 位元 x86 與 SSE2 的 Windows，可離線使用。壓縮檔已附 MNIST 資料與訓練好的模型。
 
@@ -63,7 +64,7 @@ ASMNIST 讓你逐層搭建卷積神經網路，用完整 60,000 張 MNIST 訓練
 | `Ctrl+6` | **Lab** | 預覽梯度、比較純量與 SIMD、評估 10,000 張測試圖，比較 FP32 與 INT8，並遮罩誤判圖片的局部。 |
 | `Ctrl+7` | **Sequence** | 一次寫一整行數字，由 CTC 模型整串讀出。 |
 
-`Tab`／`Shift+Tab` 移動焦點，方向鍵導覽，Enter 啟動控制項，`M` 切換靜音。完整操作說明見[操作手冊](docs/Guide.md)。
+`Tab`／`Shift+Tab` 移動焦點，方向鍵導覽，Enter 啟動控制項，`M` 切換靜音。按右上角音效旁的「中文」或「English」，也可按 `L` 切換繁體中文與英文。程式會記住上次的語言。完整操作說明見[操作手冊](docs/Guide.md)。
 
 ## Sequence：多位數序列辨識
 

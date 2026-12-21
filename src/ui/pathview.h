@@ -34,7 +34,7 @@ static void pathsView(HDC dc){
   med[i]=max(min(a,b),min(max(a,b),c));slow=fmax(slow,med[i]);
  }
  int x[]={40,180,348,476,620,920};
- const char *h[]={"Precision","Conv + pool","Accuracy","Changed","Time per image","Parameter bytes"};
+ const char *h[]={"Numeric precision","Conv + pool","Accuracy","Changed","Time per image","Parameter bytes"};
  for(int j=0;j<6;j++)label(dc,x[j],251,small,muted,h[j]);
  for(int i=0;i<4;i++){
   int y=300+i*73;COLORREF color=i>=2?RGB(192,154,245):blue;

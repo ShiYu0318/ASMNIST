@@ -41,10 +41,12 @@ static void box(HDC dc,int x,int y,int w,int h,COLORREF color) {
     FillRect(dc,&r,(HBRUSH)GetStockObject(DC_BRUSH));
 }
 
+#include "ui/language.h"
 static void label(HDC dc,int x,int y,HFONT font,COLORREF color,const char *s) {
     SelectObject(dc,font);
     SetTextColor(dc,color);
-    TextOutA(dc,x,y,s,(int)strlen(s));
+    RECT at={x,y,x,y};
+    drawUIString(dc,s,&at,0);
 }
 
 static COLORREF mix(COLORREF a,COLORREF b,float t) {
@@ -65,7 +67,7 @@ static void button(HDC dc,int id,int x,int y,int w,const char *text,int enabled)
     RECT area={x,y,x+w,y+38};
     SelectObject(dc,normal);
     SetTextColor(dc,!enabled?muted:filled?paper:inkColor);
-    DrawTextA(dc,text,-1,&area,DT_SINGLELINE|DT_CENTER|DT_VCENTER);
+    drawUIString(dc,text,&area,DT_SINGLELINE|DT_CENTER|DT_VCENTER);
 }
 
 static char sourceInfo[80];
@@ -239,6 +241,10 @@ static LRESULT CALLBACK events(HWND hwnd,UINT msg,WPARAM key,LPARAM pos) {
     int y=(GET_Y_LPARAM(pos)-view.top)*HEIGHT/(view.bottom-view.top);
     switch(msg) {
     case WM_KEYDOWN:
+        if(key=='L'&&!(GetKeyState(VK_CONTROL)&0x8000)){
+            if(!(pos&(1L<<30))){toggleLanguage(hwnd);cue(FX_TICK);}
+            return 0;
+        }
         if(key=='M'&&!(GetKeyState(VK_CONTROL)&0x8000)){
             if(!(pos&(1L<<30)))toggleAudio(hwnd);return 0;
         }
@@ -260,8 +266,9 @@ static LRESULT CALLBACK events(HWND hwnd,UINT msg,WPARAM key,LPARAM pos) {
             if(x>=NAV_X&&x<NAV_END&&y>=12&&y<50){
                 switchTab(hwnd,(x-NAV_X)/NAV_STEP);cue(FX_PAGE);
             }else if(y>=18&&y<56){
-                if(x>=750&&x<846){toggleAudio(hwnd);return 0;}
-                if(x>=856&&x<988&&running){cue(FX_CANCEL);stopStudio(hwnd);strcpy(statusNet,"Stopped");}
+                if(x>=SOUND_X&&x<SOUND_X+SOUND_W){toggleAudio(hwnd);return 0;}
+                if(x>=LANG_X&&x<LANG_X+LANG_W){toggleLanguage(hwnd);cue(FX_TICK);return 0;}
+                if(x>=CANCEL_X&&x<CANCEL_X+CANCEL_W&&running){cue(FX_CANCEL);stopStudio(hwnd);strcpy(statusNet,"Stopped");}
                 if(x>=998&&x<1160&&page!=SEQ_PAGE){
                     if(page==0&&dirty&&!running){if(!draftOK){cue(FX_INVALID);return 0;}applyModel();}
                     if(running){hold=!hold;if(labBusy)evalAt=labBusy=0;strcpy(statusNet,hold?"Paused":"Training");}
@@ -405,6 +412,7 @@ static int gui(void) {
     HWND hwnd=CreateWindowA(wc.lpszClassName,"ASMNIST | x86 CNN",WS_OVERLAPPEDWINDOW,
         CW_USEDEFAULT,CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,NULL,NULL,wc.hInstance,NULL);
     if(!hwnd) return 1;
+    initLanguage(hwnd);
     normal=font(16,500); title=font(27,800); large=font(75,800);
     heading=font(18,600); small=font(14,500); value=font(22,500);
     char seedText[24];
@@ -424,6 +432,10 @@ static int gui(void) {
 #endif
     MSG msg;
     while(GetMessage(&msg,NULL,0,0)>0) {
+        if(msg.hwnd==seedEditor&&msg.message==WM_KEYDOWN&&(msg.wParam=='L'||msg.wParam=='M')){
+            SendMessage(hwnd,WM_KEYDOWN,msg.wParam,msg.lParam);
+            continue;
+        }
         if(msg.hwnd==seedEditor&&msg.message==WM_KEYDOWN&&
            (msg.wParam==VK_TAB||msg.wParam==VK_RETURN||msg.wParam==VK_ESCAPE)){
             SetFocus(hwnd);
@@ -433,6 +445,7 @@ static int gui(void) {
         TranslateMessage(&msg);
         DispatchMessage(&msg);
     }
+    DeleteObject(zhSmall);DeleteObject(zhNormal);DeleteObject(zhHeading);DeleteObject(zhTitle);
     DeleteObject(normal); DeleteObject(title); DeleteObject(large);
     DeleteObject(heading); DeleteObject(small); DeleteObject(value);
     return 0;

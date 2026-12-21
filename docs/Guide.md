@@ -146,6 +146,12 @@ Windows 也可在解壓目錄執行 ASMNIST.exe study、ASMNIST.exe verify、ASM
 
 src/asm/main.asm 引入 32 位元 MASM 核心。src/asm/studio32.asm 實作模型計算與批次更新，src/asm/lab_scalar.asm 提供純量點積。src/gui.c 與各標頭負責 Win32 視窗、調度、資料讀寫、測量與統計。Irvine32 的 WriteString 與 Crlf 用於命令列訓練。MNIST 資料來自 [cvdfoundation/mnist](https://github.com/cvdfoundation/mnist)，可用 `scripts/prepare-data.py` 從原始 IDX 檔轉換。data 中的影像為逐列灰階，每張 784 bytes，標籤每張 1 byte。完整訓練使用 60,000 張，Plateau 或 Early stop 會保留 5,000 張驗證。官方測試集獨立 10,000 張。
 
+## 介面語言
+
+按右上角音效旁的「中文」或「English」，也可以按 `L` 切換語言。用鍵盤時可按 Tab 移到語言按鈕，再按 Enter。切換時會保留模型草稿、訓練進度與手寫輸入。首次使用預設為英文，偏好儲存在 `%LOCALAPPDATA%\ASMNIST.ini`。
+
+若按鈕只顯示 ZH，請安裝微軟正黑體或 Noto Sans CJK TC 後重新啟動。模型代號、技術縮寫、命令列及原始紀錄檔維持原文。
+
 ## 音效
 
 點頂端 Sound 或按 M 可在本次執行中切換靜音。程式用 WinMM 播放即時合成的短音。頁面切換、設定、手寫、放大、訓練狀態與無效操作有不同提示。效能量測期間會停音。沒有音訊裝置時仍可操作。

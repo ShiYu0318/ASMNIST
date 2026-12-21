@@ -22,7 +22,7 @@
   <b>English</b> · <a href="README.zh-TW.md">繁體中文</a>
 </p>
 
-![Model editor](docs/figures/model.png)
+![Model editor](docs/figures/editor-en.png)
 
 ASMNIST lets you build a convolutional neural network layer by layer, train it on all 60,000 MNIST images, then draw a digit and replay how every epoch saw it. You can inspect weights and feature maps, check gradients numerically, compare scalar, SIMD, fused and INT8 paths, and trace each test error back to the original image.
 
@@ -30,6 +30,7 @@ The configurable single-digit CNN uses handwritten 32-bit x86 MASM for normaliza
 
 ## Highlights
 
+- **English and Traditional Chinese.** Press `L` or click **中文** / **English** next to Sound. Switch during training without losing progress, edits or handwriting.
 - **Layer-level architecture editor.** Insert, delete and reorder convolution and dense layers with 1×1, 3×3 or 5×5 kernels and none, max or mean pooling. Depth is limited only by workspace capacity. Undo and redo are supported, and invalid layers are flagged before you apply.
 - **Full training stack in assembly.** Choose among six activations (ReLU, Leaky ReLU, PReLU, ELU, SiLU, GELU), three optimizers (SGD, Momentum, Adam), six learning-rate schedules, Xavier or He initialization, dropout, L2, label smoothing, gradient clipping, early stopping and affine or elastic augmentation.
 - **Epoch replay and visualization.** Draw on the canvas and see the softmax output, convolution kernels and activations for each saved epoch. Zoom to any channel and read exact values.
@@ -49,7 +50,7 @@ The configurable single-digit CNN uses handwritten 32-bit x86 MASM for normaliza
 
 ## Quick start (Windows)
 
-1. Download `ASMNIST-v1.1.0-Windows-x86.zip` from [Releases](https://github.com/ShiYu0318/ASMNIST/releases/latest).
+1. Download `ASMNIST-v1.2.0-Windows-x86.zip` from [Releases](https://github.com/ShiYu0318/ASMNIST/releases/latest).
 2. Extract the entire archive into a writable folder. Keep `ASMNIST.exe` next to `data/` and `models/`.
 3. Run `ASMNIST.exe`. It needs Windows with 32-bit x86 support and SSE2 and works offline. The archive includes the MNIST data and a trained model.
 
@@ -63,7 +64,7 @@ The configurable single-digit CNN uses handwritten 32-bit x86 MASM for normaliza
 | `Ctrl+6` | **Lab** | Preview gradients, benchmark scalar and SIMD paths, and evaluate all 10,000 test digits. Compare FP32 with INT8 and mask parts of misclassified digits. |
 | `Ctrl+7` | **Sequence** | Write several digits in one row and read them all at once (CTC). |
 
-`Tab` and `Shift+Tab` move focus, the arrow keys navigate, and Enter activates the focused control. `M` mutes the synthesized UI sounds. See the full [user guide (中文)](docs/Guide.md) for all controls.
+`Tab` and `Shift+Tab` move focus, the arrow keys navigate, and Enter activates the focused control. Use the language button beside Sound in the upper right or press `L` to switch between English and Traditional Chinese. The app remembers your choice. `M` toggles sound. See the full [user guide (中文)](docs/Guide.md) for all controls.
 
 ## Sequence: multi-digit recognition
 

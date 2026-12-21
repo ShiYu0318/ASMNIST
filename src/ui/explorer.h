@@ -60,7 +60,7 @@ static void browseView(HDC dc){
 static void browseClick(HWND hwnd,int x,int y){
     if(y>=98&&y<136){
         if((x>=620&&x<784)||(x>=796&&x<960)){
-            if(!indexData(x>=796))MessageBoxA(hwnd,"Check MNIST data files.","Dataset",MB_OK);
+            if(!indexData(x>=796))uiDialog(hwnd,"Check MNIST data files.","Dataset",MB_OK);
         }else if(x>=973&&x<1160&&browseReady)for(int d=0;d<10;d++)resample(d);
     }
     if(!browseReady||x<40||x>=1160)return;
@@ -81,6 +81,7 @@ static int section(void){
     if(page==DATA_PAGE)return 0;
     return page+1;
 }
+enum { SOUND_X=750,SOUND_W=82,LANG_X=840,LANG_W=66,CANCEL_X=914,CANCEL_W=74 };
 static void topBar(HDC dc){
     const char *names[]={"Dataset","Model","Monitor","Analysis","Lab","Sequence"};
     int tab=section();
@@ -97,8 +98,9 @@ static void topBar(HDC dc){
     else if(page==0&&dirty)sprintf(line,"Draft    /    %d hidden layers    /    %s",draftN,draftOK?"Valid layout":"Check dimensions");
     else sprintf(line,"%s    /    %d layers    /    %d slots    /    %s",statusNet,depth,total,page==6?"Lab":intMode?"INT8 preview":"FP32");
     label(dc,216,57,small,blue,line);
-    button(dc,201,750,18,96,audioEnabled?"Sound on":"Muted",1);
-    if(running)button(dc,76,856,18,132,"Cancel",1);
+    button(dc,201,SOUND_X,18,SOUND_W,audioEnabled?"Sound on":"Muted",1);
+    button(dc,202,LANG_X,18,LANG_W,traditionalChinese?"English":"zh-TW",1);
+    if(running)button(dc,76,CANCEL_X,18,CANCEL_W,"Cancel",1);
     if(page!=7)button(dc,START,998,18,162,running?(hold?"Resume":"Pause"):page==0&&dirty?"Apply + train":"Train new",running||page||!dirty||draftOK);
     box(dc,40,81,1120,1,grid);
 }

@@ -4,7 +4,7 @@ static const int editX[]={40,127,221,279,357,447};
 static const COLORREF purple=RGB(193,158,255);
 static void centered(HDC dc,int x,int y,int w,int h,HFONT font,COLORREF c,const char *text){
     RECT r={x,y,x+w,y+h};SelectObject(dc,font);SetTextColor(dc,c);
-    DrawTextA(dc,text,-1,&r,DT_CENTER|DT_SINGLELINE|DT_VCENTER);
+    drawUIString(dc,text,&r,DT_CENTER|DT_SINGLELINE|DT_VCENTER);
 }
 static void chevron(HDC dc,int x,int y,int dir,COLORREF c){
     for(int j=0;j<=6;j++){
@@ -19,7 +19,7 @@ static void selector(HDC dc,int row){
     COLORREF accent=enabled?(changed?purple:blue):grid;
     char s[64];
     const char *name=f==WIDTH_FIELD?(draft[selected].k?"Output channels":"Units"):o->name;
-    label(dc,48,y+10,normal,enabled?inkColor:muted,name);
+    label(dc,48,y+10,normal,enabled?inkColor:muted,traditionalChinese&&f==ACT?"Activation function":name);
     if(enabled)target(x,y,w,43);
     box(dc,x,y,w,43,enabled?RGB(21,27,38):RGB(16,19,25));
     chevron(dc,x+14,y+18,-1,accent);chevron(dc,x+w-16,y+18,1,accent);
@@ -198,7 +198,7 @@ static void modelClick(HWND hwnd,int x,int y,int dir,int mouse){
                 markLocation();draftCfg=presets[preset];draftN=presetLayers(draftCfg,draft);
                 selected=modelGroup=0;saveRevision(0);
             }else{
-                if(dirty&&MessageBoxA(hwnd,"Replace your draft with the saved model?","Load model",MB_YESNO|MB_DEFBUTTON2)!=IDYES)return;
+                if(dirty&&uiDialog(hwnd,"Replace your draft with the saved model?","Load model",MB_YESNO|MB_DEFBUTTON2)!=IDYES)return;
                 selectNet(preset);
                 if(strcmp(statusNet,"Checkpoint unavailable"))beginModel();
             }
